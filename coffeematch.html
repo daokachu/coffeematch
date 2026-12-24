@@ -55,7 +55,11 @@
   .card h2{margin:12px 0 6px;font-size:clamp(22px,5vw,28px);font-weight:900;line-height:1.4}
   .card .hint{margin:0;color:var(--muted);font-size:15px;line-height:1.7}
   .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
-  .presets .plabel{font-size:13.5px;font-weight:800;color:var(--muted);margin-right:2px}
+  .presets .plabel{margin-right:2px}
+  .step-title{font-size:15.5px;font-weight:900;color:#fff8ec;white-space:nowrap;
+    background:linear-gradient(180deg,#8a5628,var(--coffee));border-radius:999px;
+    padding:7px 14px;box-shadow:0 4px 10px rgba(122,74,38,.22)}
+  .step-title b{color:#ffd9a0;font-size:17px;margin-right:3px}
   .chip{background:var(--cream);border:2px solid var(--line);border-radius:999px;
     padding:8px 16px;font-size:14.5px;font-weight:800;color:var(--ink2);min-height:44px;
     transition:border-color .15s,background .15s,color .15s}
@@ -83,7 +87,15 @@
   .radar-legend span{display:inline-flex;align-items:center;gap:7px}
   .radar-legend i{width:24px;height:0;border-top:4px solid var(--coffee);border-radius:2px;background:rgba(217,154,61,.4)}
   .radar-legend .lg-bean i{border-top:3px dashed var(--green);background:rgba(77,122,82,.15)}
-  .radar-tip{margin:5px 0 0;font-size:13.5px;color:var(--muted)}
+  .radar-tip{margin:12px auto 0;max-width:430px;text-align:left;
+    background:linear-gradient(135deg,#ffe600,#ffb52e);color:#4a2a00;
+    border:2px solid #d98a1f;border-radius:14px;padding:11px 14px;
+    font-size:15.5px;font-weight:900;line-height:1.35;
+    box-shadow:0 6px 16px rgba(217,154,61,.38)}
+  .radar-tip b{color:#8a1c00;background:rgba(255,255,255,.68);
+    padding:1px 7px;border-radius:999px;white-space:nowrap}
+  .radar-tip .tip-line{display:block}
+  .radar-tip .tip-line + .tip-line{margin-top:2.5px}
   .steppers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .stepper{background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:7px 10px 8px}
   .step-name{display:block;font-size:14.5px;font-weight:900;line-height:1.35}
@@ -95,14 +107,23 @@
   .step-val{font-size:13.5px;font-weight:800;color:var(--coffee2);text-align:center;white-space:nowrap}
   .opt-rows{margin-top:14px;display:grid;gap:12px}
   .opt-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  .opt-row .olabel{font-size:14.5px;font-weight:900;color:var(--ink2);flex:none}
+  .opt-row .olabel{flex:none}
   .live-pick{margin-top:20px;width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;
-    background:linear-gradient(180deg,#8a5628,var(--coffee));color:#fff8ec;border:none;border-radius:16px;
-    padding:15px 20px;text-align:left;box-shadow:0 8px 18px rgba(122,74,38,.25)}
-  .live-pick .lp-label{font-size:12.5px;font-weight:800;letter-spacing:.14em;opacity:.85;display:block}
-  .live-pick .lp-name{font-size:17.5px;font-weight:900;line-height:1.45;display:block;margin-top:2px}
-  .live-pick .lp-go{flex:none;font-size:14px;font-weight:900;background:rgba(255,248,236,.18);
-    border-radius:999px;padding:8px 14px;white-space:nowrap}
+    background:linear-gradient(135deg,#e8a83e,#c97a26 58%,#a85f1f);color:#fffdf6;
+    border:2px solid #f2c063;border-radius:16px;
+    padding:15px 20px;text-align:left;box-shadow:0 10px 22px rgba(201,122,38,.42)}
+  .live-pick .lp-label{font-size:12.5px;font-weight:900;letter-spacing:.14em;opacity:1;display:block;
+    text-shadow:0 1px 3px rgba(90,45,0,.45)}
+  .live-pick .lp-name{font-size:17.5px;font-weight:900;line-height:1.45;display:block;margin-top:2px;
+    text-shadow:0 1px 3px rgba(90,45,0,.45)}
+  .live-pick .lp-side{flex:none;display:flex;flex-direction:column;align-items:center;gap:7px}
+  .live-pick .lp-match{font-size:17px;font-weight:900;color:#b3001b;white-space:nowrap;
+    background:#ffe600;border:2px solid #fff;border-radius:999px;padding:5px 14px;
+    box-shadow:0 4px 10px rgba(90,45,0,.35);letter-spacing:.02em}
+  .live-pick .lp-go{font-size:14px;font-weight:900;color:#7a3d00;
+    background:#fff3d6;border:1.5px solid rgba(255,255,255,.75);
+    border-radius:999px;padding:8px 14px;white-space:nowrap;
+    box-shadow:0 3px 8px rgba(90,45,0,.22)}
 
   /* ---------- 第二區塊預留 ---------- */
   .block2-reserve{margin-top:40px;border:2px dashed var(--line);border-radius:var(--radius);
@@ -236,10 +257,10 @@
   <main id="controls" class="card">
     <span class="block-tag">第一區塊 · 風味配對</span>
     <h2>拉一拉，就是你的風味</h2>
-    <p class="hint">抓住雷達圖的圓點往外拉＝更強、往中心＝更弱，拖動時下方的大方向與豆單推薦即時跟著變。綠色虛線是目前首選豆的輪廓。不確定怎麼調，先點一個快速風格再微調。</p>
+    <p class="hint">抓住雷達圖的圓點往外拉＝更強、往中心＝更弱，拖動時下方的大方向與豆單推薦即時跟著變。綠色虛線是目前首選豆的輪廓。不確定怎麼調，先從①喜好點一個，再微調。</p>
 
-    <div class="presets" role="group" aria-label="快速風格">
-      <span class="plabel">快速風格</span>
+    <div class="presets" role="group" aria-label="①喜好：">
+      <span class="plabel step-title"><b>①</b>喜好：</span>
       <button type="button" class="chip preset on" data-preset="balance">平衡日常</button>
       <button type="button" class="chip preset" data-preset="floral">明亮花果</button>
       <button type="button" class="chip preset" data-preset="fruit">果香甜感</button>
@@ -254,7 +275,7 @@
           <span><i></i>你的喜好（可拖）</span>
           <span class="lg-bean"><i></i>首選豆輪廓</span>
         </div>
-        <p class="radar-tip">圓點往外拉更強、往中心更弱，也可以點雷達圖任一方向快速設定。</p>
+        <p class="radar-tip"><span class="tip-line">❶ 圓點<b>往外拉更強</b>、<b>往中心更弱</b></span><span class="tip-line">❷ 也可以<b>點雷達圖任一方向</b>快速設定</span><span class="tip-line">❸ 或用下方<b>＋−鍵</b>調整</span></p>
       </div>
       <div class="radar-side">
         <div class="steppers" role="group" aria-label="風味強弱微調">
@@ -266,16 +287,16 @@
         <div class="stepper"><span class="step-name">🍫 苦感<span class="step-sub">黑巧深焙</span></span><span class="step-ctrl"><button type="button" class="step-btn" data-key="bitter" data-step="-0.5" aria-label="苦感減少">−</button><span class="step-val" data-key="bitter"></span><button type="button" class="step-btn" data-key="bitter" data-step="0.5" aria-label="苦感增加">+</button></span></div>
         </div>
     <div class="opt-rows">
-      <div class="opt-row" role="group" aria-label="喝法">
-        <span class="olabel">喝法</span>
+      <div class="opt-row" role="group" aria-label="②喝法：">
+        <span class="olabel step-title"><b>②</b>喝法：</span>
         <button type="button" class="chip brew on" data-brew="drip">手沖黑咖啡</button>
         <button type="button" class="chip brew" data-brew="milk">加奶拿鐵</button>
         <button type="button" class="chip brew" data-brew="espresso">義式濃縮</button>
         <button type="button" class="chip brew" data-brew="dripbag">濾掛方便沖</button>
         <button type="button" class="chip brew" data-brew="ice">冰咖啡</button>
       </div>
-      <div class="opt-row" role="group" aria-label="預算">
-        <span class="olabel">預算</span>
+      <div class="opt-row" role="group" aria-label="③預算：">
+        <span class="olabel step-title"><b>③</b>預算：</span>
         <button type="button" class="chip budget on" data-budget="any">都可以</button>
         <button type="button" class="chip budget" data-budget="value">經典超值</button>
         <button type="button" class="chip budget" data-budget="estate">莊園精品</button>
@@ -284,7 +305,7 @@
 
     <button type="button" class="live-pick" id="livePick">
       <span><span class="lp-label">目前首選 · 即時配對</span><span class="lp-name" id="livePickName">計算中…</span></span>
-      <span class="lp-go">看推薦 ↓</span>
+      <span class="lp-side"><span class="lp-match" id="livePickMatch">配對 --%</span><span class="lp-go">看推薦 ↓</span></span>
     </button>
       </div>
     </div>
@@ -356,7 +377,7 @@
   <footer>
     逗珈手咖啡 · 接單鮮烘，新鮮喝得到<br>
     <a href="https://daokachu.com/" target="_blank" rel="noopener">daokachu.com</a>
-    <span>· 版次 202612241146</span>
+    <span>· 版次 202612241434</span>
   </footer>
   <p class="usage-count" id="usageCount" aria-live="polite"></p>
 </div>
@@ -933,8 +954,11 @@ function updateResult(){
   $("brewTip").textContent = brewTip(ans);
   resultShown = true;
   var topBean = top[0].bean;
-  $("livePickName").textContent = topBean.name + (topBean.grade ? " " + topBean.grade : "") +
-    " · 配對 " + top[0].score + "%";
+  var topName = topBean.name + (topBean.grade ? " " + topBean.grade : "");
+  if(topBean.roast && topName.indexOf(topBean.roast) < 0)
+    topName += " · " + topBean.roast;
+  $("livePickName").textContent = topName;
+  $("livePickMatch").textContent = "配對 " + top[0].score + "%";
   paintBeanRadar(topBean);
 }
 
