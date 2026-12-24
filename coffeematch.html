@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>逗珈手咖啡風味豆選器</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#faf3e7; --bg2:#f3e7d3; --card:#fffdf8; --ink:#3b2416; --ink2:#6f5138;
+    --muted:#8a6f57; --line:#e6d5bd; --coffee:#7a4a26; --coffee2:#a9743f;
+    --amber:#d99a3d; --cream:#fff8ec; --green:#4d7a52;
+    --wash:#bfe3f7; --wash-ink:#0b4a6e; --nat:#ffe600; --nat-ink:#5c4300;
+    --ana:#7c00b8; --blend:#e8dcc8;
+    --shadow:0 10px 30px rgba(90,55,20,.10);
+    --radius:20px;
+  }
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    background:
+      radial-gradient(560px 300px at 110% -60px, rgba(217,154,61,.20), transparent 65%),
+      radial-gradient(480px 280px at -10% 22%, rgba(169,116,63,.13), transparent 65%),
+      linear-gradient(180deg,var(--bg),#f7ecda 55%,var(--bg2));
+    min-height:100vh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button{font:inherit;cursor:pointer;min-height:44px}
+  a{color:inherit}
+  .wrap{max-width:880px;margin:0 auto;padding:22px 18px 56px}
+
+  /* ---------- header ---------- */
+  header{text-align:center;padding:14px 6px 6px}
+  .brand{display:inline-flex;align-items:center;gap:9px;color:var(--coffee);font-weight:800;letter-spacing:.14em;font-size:15px}
+  .brand svg{width:26px;height:26px;flex:none}
+  h1{margin:12px 0 8px;font-size:clamp(30px,6.4vw,44px);line-height:1.22;font-weight:900;letter-spacing:.01em}
+  h1 .hl{color:var(--coffee2)}
+  .sub{margin:0 auto;max-width:560px;color:var(--ink2);font-size:16.5px;line-height:1.75}
+  .sub b{color:var(--coffee)}
+  .steps-note{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .steps-note span{background:rgba(255,253,248,.85);border:1px solid var(--line);border-radius:999px;
+    padding:6px 14px;font-size:13.5px;color:var(--ink2);font-weight:700}
+  .steps-note span i{font-style:normal;color:var(--amber);margin-right:5px}
+
+  /* ---------- 第一區塊：風味雷達圖 ---------- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:24px 24px 20px;margin-top:24px}
+  .block-tag{display:inline-block;background:#fdf0da;border:1px solid #ecd3a8;color:var(--coffee);
+    font-weight:800;font-size:13px;letter-spacing:.14em;border-radius:999px;padding:5px 14px}
+  .card h2{margin:12px 0 6px;font-size:clamp(22px,5vw,28px);font-weight:900;line-height:1.4}
+  .card .hint{margin:0;color:var(--muted);font-size:15px;line-height:1.7}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+  .presets .plabel{font-size:13.5px;font-weight:800;color:var(--muted);margin-right:2px}
+  .chip{background:var(--cream);border:2px solid var(--line);border-radius:999px;
+    padding:8px 16px;font-size:14.5px;font-weight:800;color:var(--ink2);min-height:44px;
+    transition:border-color .15s,background .15s,color .15s}
+  .chip:hover{border-color:var(--amber)}
+  .chip.on{border-color:var(--coffee);background:#fdf0da;color:var(--coffee)}
+  .radar-layout{display:grid;grid-template-columns:minmax(320px,430px) 1fr;gap:6px 28px;align-items:start;margin-top:6px}
+  .radar-wrap{text-align:center;min-width:0}
+  #radar{width:100%;max-width:430px;height:auto;display:block;margin:0 auto;touch-action:pan-y;
+    user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  .radar-grid{fill:rgba(255,248,236,.5);stroke:#e2cda9;stroke-width:1}
+  .radar-grid.outer{fill:none;stroke:#c9ab7d;stroke-width:1.6}
+  .radar-axis{stroke:#e2cda9;stroke-width:1}
+  #radarBean{fill:rgba(77,122,82,.13);stroke:var(--green);stroke-width:2;stroke-dasharray:6 5;stroke-linejoin:round;pointer-events:none}
+  #radarYou{fill:rgba(217,154,61,.34);stroke:var(--coffee);stroke-width:2.6;stroke-linejoin:round;pointer-events:none}
+  .radar-label{font-size:16px;font-weight:900;fill:var(--ink);text-anchor:middle;pointer-events:none}
+  .radar-sub{font-size:12.5px;font-weight:700;fill:var(--muted)}
+  .radar-center{font-size:21px;text-anchor:middle;dominant-baseline:middle;opacity:.4;pointer-events:none}
+  .handle{cursor:grab;touch-action:none;outline:none}
+  .handle:active{cursor:grabbing}
+  .handle .hit{fill:transparent}
+  .handle .dot{fill:#fffdf8;stroke:var(--coffee);stroke-width:3.2}
+  .handle .core{fill:var(--amber);pointer-events:none}
+  .handle:focus .dot,.handle.dragging .dot{stroke:var(--amber);stroke-width:5}
+  .radar-legend{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-size:13.5px;font-weight:800;color:var(--ink2)}
+  .radar-legend span{display:inline-flex;align-items:center;gap:7px}
+  .radar-legend i{width:24px;height:0;border-top:4px solid var(--coffee);border-radius:2px;background:rgba(217,154,61,.4)}
+  .radar-legend .lg-bean i{border-top:3px dashed var(--green);background:rgba(77,122,82,.15)}
+  .radar-tip{margin:5px 0 0;font-size:13.5px;color:var(--muted)}
+  .steppers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stepper{background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:7px 10px 8px}
+  .step-name{display:block;font-size:14.5px;font-weight:900;line-height:1.35}
+  .step-sub{font-size:12px;font-weight:700;color:var(--muted);margin-left:5px}
+  .step-ctrl{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:3px}
+  .step-btn{width:34px;height:34px;min-height:34px;flex:none;border-radius:50%;border:2px solid var(--line);
+    background:#fffdf8;color:var(--coffee);font-size:18px;font-weight:900;line-height:1;padding:0}
+  .step-btn:hover{border-color:var(--amber)}
+  .step-val{font-size:13.5px;font-weight:800;color:var(--coffee2);text-align:center;white-space:nowrap}
+  .opt-rows{margin-top:14px;display:grid;gap:12px}
+  .opt-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .opt-row .olabel{font-size:14.5px;font-weight:900;color:var(--ink2);flex:none}
+  .live-pick{margin-top:20px;width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;
+    background:linear-gradient(180deg,#8a5628,var(--coffee));color:#fff8ec;border:none;border-radius:16px;
+    padding:15px 20px;text-align:left;box-shadow:0 8px 18px rgba(122,74,38,.25)}
+  .live-pick .lp-label{font-size:12.5px;font-weight:800;letter-spacing:.14em;opacity:.85;display:block}
+  .live-pick .lp-name{font-size:17.5px;font-weight:900;line-height:1.45;display:block;margin-top:2px}
+  .live-pick .lp-go{flex:none;font-size:14px;font-weight:900;background:rgba(255,248,236,.18);
+    border-radius:999px;padding:8px 14px;white-space:nowrap}
+
+  /* ---------- 第二區塊預留 ---------- */
+  .block2-reserve{margin-top:40px;border:2px dashed var(--line);border-radius:var(--radius);
+    min-height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:6px;text-align:center;padding:24px 18px;color:var(--muted)}
+  .block2-reserve .b2-tag{font-size:13px;font-weight:800;letter-spacing:.16em;color:var(--coffee2)}
+  .block2-reserve p{margin:0;font-size:15px;line-height:1.7}
+
+  /* ---------- result ---------- */
+  #result{display:block;margin-top:8px}
+  .persona{text-align:center;padding:8px 4px 2px}
+  .persona .tag{display:inline-block;background:#fdf0da;border:1px solid #ecd3a8;color:var(--coffee);
+    font-weight:800;font-size:13.5px;letter-spacing:.14em;border-radius:999px;padding:6px 16px}
+  .persona h2{margin:14px 0 8px;font-size:clamp(27px,6vw,38px);font-weight:900;line-height:1.3}
+  .persona p{margin:0 auto;max-width:600px;color:var(--ink2);font-size:16px;line-height:1.8}
+  .answers-line{margin:18px auto 0;display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+  .answers-line span{font-size:13px;font-weight:700;color:var(--ink2);background:rgba(255,253,248,.9);
+    border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+
+  .section-head{display:flex;align-items:baseline;gap:12px;margin:34px 2px 4px;flex-wrap:wrap}
+  .section-head .no{width:34px;height:34px;flex:none;border-radius:50%;background:var(--coffee);color:#fff8ec;
+    display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;align-self:center}
+  .section-head h3{margin:0;font-size:clamp(21px,5vw,26px);font-weight:900}
+  .section-head p{margin:0;color:var(--muted);font-size:14.5px}
+
+  .direction{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+  .dir-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px 19px}
+  .dir-card .label{font-size:13px;font-weight:800;letter-spacing:.18em;color:var(--coffee2);margin:0 0 8px}
+  .dir-card .value{font-size:20px;font-weight:900;line-height:1.45;margin:0}
+  .dir-card .also{margin:9px 0 0;font-size:14px;line-height:1.7;color:var(--ink2)}
+  .dir-card .also b{color:var(--coffee)}
+  .why{margin-top:14px;background:#fdf6e9;border:1px solid #ecdcc0;border-radius:var(--radius);padding:20px 22px}
+  .why h4{margin:0 0 10px;font-size:16.5px;font-weight:900;color:var(--coffee)}
+  .why ul{margin:0;padding-left:20px;color:var(--ink2);font-size:15.5px;line-height:1.85}
+  .why ul b{color:var(--ink)}
+  .avoid{margin-top:12px;font-size:15px;line-height:1.8;color:var(--ink2)}
+  .avoid b{color:#9a4a1e}
+
+  .beans{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+  .bean{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px 19px;display:flex;flex-direction:column}
+  .bean.top{border:2px solid var(--amber);background:linear-gradient(180deg,#fffaf0,var(--card))}
+  .bean .rank{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .bean .rank .r{font-size:13px;font-weight:900;letter-spacing:.1em;color:var(--coffee2)}
+  .bean .match{font-size:15px;font-weight:900;color:var(--green);background:#eaf3e6;border-radius:999px;padding:4px 12px}
+  .bean h4{margin:0;font-size:19px;font-weight:900;line-height:1.5}
+  .badges{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0 4px}
+  .badge{font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 11px;background:#f3e7d3;color:var(--ink2)}
+  .badge.wash{background:var(--wash);color:var(--wash-ink)}
+  .badge.nat{background:var(--nat);color:var(--nat-ink)}
+  .badge.ana{background:var(--ana);color:#fff}
+  .badge.blend{background:var(--blend);color:var(--coffee)}
+  .bean .notes{margin:9px 0 0;font-size:14.5px;line-height:1.75;color:var(--ink2)}
+  .bean .fit{margin:11px 0 0;padding-left:18px;font-size:14.5px;line-height:1.75;color:var(--ink2)}
+  .bean .fit b{color:var(--ink)}
+  .bean .price{margin-top:auto;padding-top:16px}
+  .bean .price .main{font-size:21px;font-weight:900;color:var(--coffee)}
+  .bean .price .main small{font-size:14px;font-weight:800;color:var(--muted)}
+  .bean .price .others{margin-top:3px;font-size:13.5px;color:var(--muted);line-height:1.6}
+
+  .brew-tip{margin-top:14px;background:#fdf6e9;border:1px solid #ecdcc0;border-radius:var(--radius);padding:20px 22px}
+  .brew-tip h4{margin:0 0 8px;font-size:16.5px;font-weight:900;color:var(--coffee)}
+  .brew-tip p{margin:0;color:var(--ink2);font-size:15.5px;line-height:1.85}
+
+  .actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:30px}
+  .btn-main{background:linear-gradient(180deg,#8a5628,var(--coffee));color:#fff8ec;border:none;border-radius:999px;
+    padding:15px 32px;font-size:16.5px;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;
+    box-shadow:0 8px 18px rgba(122,74,38,.28)}
+  .btn-sub{background:var(--card);color:var(--coffee);border:2px solid var(--line);border-radius:999px;
+    padding:13px 28px;font-size:16px;font-weight:900}
+  .btn-sub:hover{border-color:var(--amber)}
+  .copy-msg{text-align:center;margin-top:12px;font-size:14.5px;font-weight:800;color:var(--green);min-height:22px}
+
+  details.allbeans{margin-top:34px;background:rgba(255,253,248,.75);border:1px solid var(--line);border-radius:var(--radius);padding:6px 22px}
+  details.allbeans summary{cursor:pointer;font-weight:900;font-size:16.5px;color:var(--coffee);padding:14px 0;min-height:44px}
+  .all-group{margin:6px 0 18px}
+  .all-group h5{margin:0 0 8px;font-size:15px;font-weight:900;color:var(--ink2);letter-spacing:.06em}
+  .all-group ul{margin:0;padding:0;list-style:none}
+  .all-group li{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px dashed #ead9bf;
+    font-size:15px;line-height:1.6}
+  .all-group li .p{white-space:nowrap;font-weight:800;color:var(--coffee)}
+  .all-note{font-size:13.5px;color:var(--muted);line-height:1.7;margin:0 0 16px}
+
+  footer{text-align:center;margin-top:38px;color:var(--muted);font-size:13.5px;line-height:1.9}
+  footer a{color:var(--coffee);font-weight:800;text-decoration:none;padding:6px 2px;display:inline-block}
+
+  @media (max-width:720px){
+    .wrap{padding:10px 14px 40px}
+    header{padding:6px 2px 0}
+    .brand{font-size:13.5px}
+    .brand svg{width:21px;height:21px}
+    h1{font-size:27px;margin:7px 0 5px;line-height:1.3}
+    h1 br{display:none}
+    .sub{font-size:14px;line-height:1.6}
+    .steps-note{display:none}
+    .card{padding:16px 16px 14px;margin-top:14px}
+    .card h2{font-size:21px}
+    .card .hint{font-size:13.5px;line-height:1.6}
+    .presets{margin-top:12px}
+    .chip{padding:7px 13px;font-size:14px}
+    .radar-layout{grid-template-columns:1fr;gap:2px}
+    #radar{max-width:372px}
+    .radar-label{font-size:16.5px}
+    .steppers{margin-top:10px}
+    .step-name{font-size:14px}
+    .opt-row .olabel{width:auto}
+    .live-pick{padding:13px 16px}
+    .live-pick .lp-name{font-size:16px}
+    .direction{grid-template-columns:1fr}
+    .beans{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="24" rx="15" ry="20" fill="#7a4a26" transform="rotate(18 24 24)"/><path d="M17 8 C 30 18, 18 30, 31 40" fill="none" stroke="#faf3e7" stroke-width="3.4" stroke-linecap="round" transform="rotate(18 24 24)"/></svg>
+      逗珈手咖啡
+    </div>
+    <h1>逗珈手咖啡<br><span class="hl">風味豆選器</span></h1>
+    <p class="sub">拉動<b>風味雷達圖</b>的 6 個頂點，不用翻頁——下方即時推導適合的<b>產區、處理法與烘焙度</b>，並對照逗珈手豆單推薦最合拍的豆子。</p>
+    <div class="steps-note">
+      <span><i>1</i>拉雷達圖</span>
+      <span><i>2</i>風味大方向</span>
+      <span><i>3</i>豆單推薦</span>
+    </div>
+  </header>
+
+  <!-- ===== 第一區塊：風味配對（雷達圖拖拉，不翻頁） ===== -->
+  <main id="controls" class="card">
+    <span class="block-tag">第一區塊 · 風味配對</span>
+    <h2>拉一拉，就是你的風味</h2>
+    <p class="hint">抓住雷達圖的圓點往外拉＝更強、往中心＝更弱，拖動時下方的大方向與豆單推薦即時跟著變。綠色虛線是目前首選豆的輪廓。不確定怎麼調，先點一個快速風格再微調。</p>
+
+    <div class="presets" role="group" aria-label="快速風格">
+      <span class="plabel">快速風格</span>
+      <button type="button" class="chip preset on" data-preset="balance">平衡日常</button>
+      <button type="button" class="chip preset" data-preset="floral">明亮花果</button>
+      <button type="button" class="chip preset" data-preset="fruit">果香甜感</button>
+      <button type="button" class="chip preset" data-preset="nut">堅果巧克力</button>
+      <button type="button" class="chip preset" data-preset="milk">醇厚奶咖</button>
+    </div>
+
+    <div class="radar-layout">
+      <div class="radar-wrap">
+        <svg id="radar" viewBox="0 0 420 400" role="group" aria-label="風味雷達圖，拖動六個頂點調整喜好"></svg>
+        <div class="radar-legend">
+          <span><i></i>你的喜好（可拖）</span>
+          <span class="lg-bean"><i></i>首選豆輪廓</span>
+        </div>
+        <p class="radar-tip">圓點往外拉更強、往中心更弱，也可以點雷達圖任一方向快速設定。</p>
+      </div>
+      <div class="radar-side">
+        <div class="steppers" role="group" aria-label="風味強弱微調">
+        <div class="stepper"><span class="step-name">🍋 酸質<span class="step-sub">檸檬柑橘</span></span><span class="step-ctrl"><button type="button" class="step-btn" data-key="acid" data-step="-0.5" aria-label="酸質減少">−</button><span class="step-val" data-key="acid"></span><button type="button" class="step-btn" data-key="acid" data-step="0.5" aria-label="酸質增加">+</button></span></div>
+        <div class="stepper"><span class="step-name">🌸 花果香<span class="step-sub">花香莓果</span></span><span class="step-ctrl"><button type="button" class="step-btn" data-key="floralFruit" data-step="-0.5" aria-label="花果香減少">−</button><span class="step-val" data-key="floralFruit"></span><button type="button" class="step-btn" data-key="floralFruit" data-step="0.5" aria-label="花果香增加">+</button></span></div>
+        <div class="stepper"><span class="step-name">🍯 甜感<span class="step-sub">蜂蜜焦糖</span></span><span class="step-ctrl"><button type="button" class="step-btn" data-key="sweet" data-step="-0.5" aria-label="甜感減少">−</button><span class="step-val" data-key="sweet"></span><button type="button" class="step-btn" data-key="sweet" data-step="0.5" aria-label="甜感增加">+</button></span></div>
+        <div class="stepper"><span class="step-name">🌰 堅果巧克力<span class="step-sub">堅果可可</span></span><span class="step-ctrl"><button type="button" class="step-btn" data-key="nut" data-step="-0.5" aria-label="堅果巧克力減少">−</button><span class="step-val" data-key="nut"></span><button type="button" class="step-btn" data-key="nut" data-step="0.5" aria-label="堅果巧克力增加">+</button></span></div>
+        <div class="stepper"><span class="step-name">🥛 醇厚度<span class="step-sub">牛奶滑順</span></span><span class="step-ctrl"><button type="button" class="step-btn" data-key="body" data-step="-0.5" aria-label="醇厚度減少">−</button><span class="step-val" data-key="body"></span><button type="button" class="step-btn" data-key="body" data-step="0.5" aria-label="醇厚度增加">+</button></span></div>
+        <div class="stepper"><span class="step-name">🍫 苦感<span class="step-sub">黑巧深焙</span></span><span class="step-ctrl"><button type="button" class="step-btn" data-key="bitter" data-step="-0.5" aria-label="苦感減少">−</button><span class="step-val" data-key="bitter"></span><button type="button" class="step-btn" data-key="bitter" data-step="0.5" aria-label="苦感增加">+</button></span></div>
+        </div>
+    <div class="opt-rows">
+      <div class="opt-row" role="group" aria-label="喝法">
+        <span class="olabel">喝法</span>
+        <button type="button" class="chip brew on" data-brew="drip">手沖黑咖啡</button>
+        <button type="button" class="chip brew" data-brew="milk">加奶拿鐵</button>
+        <button type="button" class="chip brew" data-brew="espresso">義式濃縮</button>
+        <button type="button" class="chip brew" data-brew="dripbag">濾掛方便沖</button>
+        <button type="button" class="chip brew" data-brew="ice">冰咖啡</button>
+      </div>
+      <div class="opt-row" role="group" aria-label="預算">
+        <span class="olabel">預算</span>
+        <button type="button" class="chip budget on" data-budget="any">都可以</button>
+        <button type="button" class="chip budget" data-budget="value">經典超值</button>
+        <button type="button" class="chip budget" data-budget="estate">莊園精品</button>
+      </div>
+    </div>
+
+    <button type="button" class="live-pick" id="livePick">
+      <span><span class="lp-label">目前首選 · 即時配對</span><span class="lp-name" id="livePickName">計算中…</span></span>
+      <span class="lp-go">看推薦 ↓</span>
+    </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== result ===== -->
+  <section id="result">
+    <div class="persona">
+      <span class="tag">你的風味輪廓</span>
+      <h2 id="personaTitle"></h2>
+      <p id="personaDesc"></p>
+      <div class="answers-line" id="answersLine"></div>
+    </div>
+
+    <div class="section-head">
+      <span class="no">1</span>
+      <h3>適合你的大方向</h3>
+      <p>先看市面上這類豆子長什麼樣，不限逗珈手有沒有賣</p>
+    </div>
+    <div class="direction">
+      <div class="dir-card">
+        <p class="label">建議產區</p>
+        <p class="value" id="dirOrigin"></p>
+        <p class="also" id="dirOriginAlso"></p>
+      </div>
+      <div class="dir-card">
+        <p class="label">建議處理法</p>
+        <p class="value" id="dirProcess"></p>
+        <p class="also" id="dirProcessAlso"></p>
+      </div>
+      <div class="dir-card">
+        <p class="label">建議烘焙度</p>
+        <p class="value" id="dirRoast"></p>
+        <p class="also" id="dirRoastAlso"></p>
+      </div>
+    </div>
+
+    <div class="why">
+      <h4>為什麼這樣推？烘豆師的判斷</h4>
+      <ul id="whyList"></ul>
+      <p class="avoid" id="avoidLine"></p>
+    </div>
+
+    <div class="section-head">
+      <span class="no">2</span>
+      <h3>逗珈手豆單推薦</h3>
+      <p>對照現行豆單，最合拍的 3 款</p>
+    </div>
+    <div class="beans" id="beanCards"></div>
+
+    <div class="brew-tip">
+      <h4 id="brewTitle">這樣沖，更對味</h4>
+      <p id="brewTip"></p>
+    </div>
+
+    <div class="actions">
+      <a class="btn-main" href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網選豆 →</a>
+      <button type="button" class="btn-sub" id="btnCopy">複製我的推薦結果</button>
+      <button type="button" class="btn-sub" id="btnRestart">重設雷達圖</button>
+    </div>
+    <p class="copy-msg" id="copyMsg"></p>
+
+    <details class="allbeans">
+      <summary id="allBeansTitle">看逗珈手完整豆單（18 款）</summary>
+      <div id="allBeans"></div>
+      <p class="all-note">價格為現行豆單標價，實際品項與庫存以官網 daokachu.com 為準。官網訂單滿 NT$800 免運。另有烘豆師彩蛋限定豆，數量有限，請以官網／門市公告為準。</p>
+    </details>
+  </section>
+
+  <!-- ===== 第二區塊預留：濾杯選擇與手沖體驗（尚未開放） ===== -->
+  <section class="block2-reserve" id="block2" aria-label="第二區塊預留">
+    <span class="b2-tag">第二區塊 · 預留</span>
+    <p>濾杯選擇與手沖體驗，之後接在這裡。</p>
+  </section>
+
+  <footer>
+    逗珈手咖啡 · 接單鮮烘，新鮮喝得到<br>
+    <a href="https://daokachu.com/" target="_blank" rel="noopener">daokachu.com</a>
+    <span>· 版次 202612241036</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ================= 逗珈手現行豆單（18 款，彩蛋限定不進推薦） =================
+   價格：莊園豆 227g(半磅)／一磅／濾掛20包；經典與配方 200g／400g／濾掛20包
+   屬性 0–5：acid 酸質、floral 花香、fruit 果香、ferment 發酵感、
+   nut 堅果巧克力、body 醇厚度、bitter 苦感、sweet 甜感、milk 加奶表現 */
+var BUILTIN_BEANS = [
+ {name:"衣索比亞 古吉 水風鈴", grade:"G1", cat:"淺中焙咖啡豆", roast:"淺中焙", process:"水洗", origin:"衣索比亞 · 古吉",
+  spec:"227g(半磅)", price:520, others:"一磅 $1000 · 濾掛20包 $800",
+  notes:"花香、柑橘、清甜茶感——水洗古吉的經典明亮。",
+  a:{acid:4,floral:5,fruit:3,ferment:0,nut:1,body:2,bitter:1,sweet:4,milk:1}},
+ {name:"衣索比亞 耶加雪菲 夏茉卡", grade:"G2", cat:"淺中焙咖啡豆", roast:"淺中焙", process:"水洗", origin:"衣索比亞 · 耶加雪菲",
+  spec:"227g(半磅)", price:380, others:"一磅 $700 · 濾掛20包 $600",
+  notes:"茉莉花香、檸檬柑橘、乾淨清爽的耶加雪菲風格。",
+  a:{acid:4,floral:4,fruit:3,ferment:0,nut:1,body:2,bitter:1,sweet:3,milk:1}},
+ {name:"衣索比亞 西達摩 桃子甜心 桃可可", grade:"G1", cat:"淺中焙咖啡豆", roast:"淺中焙", process:"日曬", origin:"衣索比亞 · 西達摩",
+  spec:"227g(半磅)", price:420, others:"一磅 $800 · 濾掛20包 $700",
+  notes:"桃子、莓果般的果甜，日曬帶來的飽滿甜感。",
+  a:{acid:3,floral:3,fruit:5,ferment:3,nut:1,body:3,bitter:1,sweet:5,milk:2}},
+ {name:"衣索比亞 耶加雪菲 班可 果丁丁", grade:"G1", cat:"淺中焙咖啡豆", roast:"淺中焙", process:"水洗", origin:"衣索比亞 · 耶加雪菲",
+  spec:"227g(半磅)", price:420, others:"一磅 $800 · 濾掛20包 $700",
+  notes:"花香與柑橘果酸並存，口感細緻、層次清楚。",
+  a:{acid:4,floral:4,fruit:4,ferment:0,nut:1,body:2,bitter:1,sweet:4,milk:1}},
+ {name:"衣索比亞 班奇馬吉 堤比藝妓", grade:"G2", cat:"淺中焙咖啡豆", roast:"淺中焙", process:"水洗", origin:"衣索比亞 · 班奇馬吉",
+  spec:"227g(半磅)", price:380, others:"一磅 $700 · 濾掛20包 $600",
+  notes:"藝妓品種的花香與細緻酸質，優雅不張揚。",
+  a:{acid:4,floral:5,fruit:3,ferment:0,nut:1,body:2,bitter:1,sweet:4,milk:1}},
+ {name:"哥倫比亞 娜玲瓏 小農精選", grade:"", cat:"淺中焙咖啡豆", roast:"淺中焙", process:"水洗", origin:"哥倫比亞 · 娜玲瓏",
+  spec:"227g(半磅)", price:420, others:"一磅 $800 · 濾掛20包 $700",
+  notes:"焦糖甜感打底，帶柔和果酸，平衡耐喝。",
+  a:{acid:3,floral:2,fruit:3,ferment:0,nut:3,body:3,bitter:1,sweet:4,milk:2}},
+ {name:"衣索比亞 班奇馬吉 露西藝妓", grade:"G1", cat:"淺中焙咖啡豆", roast:"淺中焙", process:"水洗", origin:"衣索比亞 · 班奇馬吉",
+  spec:"227g(半磅)", price:420, others:"一磅 $800 · 濾掛20包 $700",
+  notes:"藝妓花香、柑橘與蜜桃般的清甜，尾韻乾淨。",
+  a:{acid:4,floral:5,fruit:4,ferment:0,nut:1,body:2,bitter:1,sweet:4,milk:1}},
+ {name:"衣索比亞 紅圈計畫 花貝果娜", grade:"G1", cat:"淺中焙咖啡豆", roast:"淺中焙", process:"厭氧日曬", origin:"衣索比亞 · 紅圈計畫",
+  spec:"227g(半磅)", price:420, others:"一磅 $800 · 濾掛20包 $700",
+  notes:"厭氧發酵的濃郁果香與酒香甜感，個性鮮明。",
+  a:{acid:3,floral:3,fruit:5,ferment:5,nut:1,body:3,bitter:1,sweet:5,milk:2}},
+ {name:"衣索比亞 耶加雪菲 夏茉卡", grade:"G1", cat:"中烘焙咖啡豆", roast:"中烘焙", process:"水洗", origin:"衣索比亞 · 耶加雪菲",
+  spec:"227g(半磅)", price:420, others:"一磅 $800 · 濾掛20包 $700",
+  notes:"耶加雪菲的花果香，中焙後更圓潤、甜感更明顯。",
+  a:{acid:3,floral:3,fruit:3,ferment:0,nut:2,body:3,bitter:2,sweet:4,milk:3}},
+ {name:"瓜地馬拉 安提瓜 維蘿妮雅 SHB", grade:"", cat:"中烘焙咖啡豆", roast:"中烘焙", process:"水洗", origin:"瓜地馬拉 · 安提瓜",
+  spec:"227g(半磅)", price:420, others:"一磅 $800 · 濾掛20包 $700",
+  notes:"可可、堅果與淡淡香料，醇厚紮實的安提瓜風格。",
+  a:{acid:2,floral:1,fruit:2,ferment:0,nut:4,body:4,bitter:2,sweet:4,milk:4}},
+ {name:"瓜地馬拉 薇薇特南果 SHB", grade:"", cat:"中烘焙咖啡豆", roast:"中烘焙", process:"水洗", origin:"瓜地馬拉 · 薇薇特南果",
+  spec:"227g(半磅)", price:420, others:"一磅 $800 · 濾掛20包 $700",
+  notes:"柔和柑橘酸、焦糖甜，高海拔瓜地馬拉的平衡感。",
+  a:{acid:3,floral:2,fruit:3,ferment:0,nut:3,body:3,bitter:2,sweet:4,milk:3}},
+ {name:"秘魯 庫斯科 基亞班巴", grade:"", cat:"中烘焙咖啡豆", roast:"中烘焙", process:"水洗", origin:"秘魯 · 庫斯科",
+  spec:"227g(半磅)", price:380, others:"一磅 $700 · 濾掛20包 $600",
+  notes:"堅果、牛奶巧克力般的溫和甜感，順口好入門。",
+  a:{acid:2,floral:1,fruit:2,ferment:0,nut:4,body:3,bitter:2,sweet:4,milk:4}},
+ {name:"巴西 黑金磚可可", grade:"", cat:"經典單品咖啡豆", roast:"中深焙", process:"日曬", origin:"巴西",
+  spec:"200g", price:250, others:"400g $480 · 濾掛20包 $500",
+  notes:"黑巧克力、堅果、低酸厚實，經典巴西日曬。",
+  a:{acid:1,floral:0,fruit:1,ferment:1,nut:5,body:5,bitter:3,sweet:4,milk:5}},
+ {name:"衣索比亞 西達摩 瓦米娜", grade:"G4", cat:"經典單品咖啡豆", roast:"淺中焙", process:"厭氧日曬", origin:"衣索比亞 · 西達摩",
+  spec:"200g", price:250, others:"400g $480 · 濾掛20包 $500",
+  notes:"厭氧日曬的果香與發酵甜，超值價喝出個性。",
+  a:{acid:3,floral:2,fruit:4,ferment:4,nut:1,body:3,bitter:1,sweet:4,milk:2}},
+ {name:"肯亞 多門處理廠 Super C", grade:"", cat:"經典單品咖啡豆", roast:"淺中焙", process:"水洗", origin:"肯亞 · 多門處理廠",
+  spec:"200g", price:250, others:"400g $480 · 濾掛20包 $500",
+  notes:"肯亞招牌的明亮酸質與黑醋栗般果香，爽快有勁。",
+  a:{acid:5,floral:2,fruit:4,ferment:0,nut:1,body:3,bitter:1,sweet:3,milk:1}},
+ {name:"DELUXE BLEND 晨光語境", grade:"", cat:"精選配方咖啡豆", roast:"淺中焙", process:"精選配方", origin:"尼加拉瓜 × 哥倫比亞 × 衣索比亞 × 當季特色豆",
+  spec:"200g", price:250, others:"400g $480 · 濾掛20包 $600",
+  notes:"熱帶水果 × 清新花香 × 焦糖甜感，明亮又有深度。",
+  a:{acid:3,floral:4,fruit:4,ferment:1,nut:2,body:3,bitter:1,sweet:4,milk:2}},
+ {name:"CLASSIC BLEND 逗點日常", grade:"", cat:"精選配方咖啡豆", roast:"中烘焙", process:"精選配方", origin:"尼加拉瓜 × 哥倫比亞 × 衣索比亞",
+  spec:"200g", price:250, others:"400g $480 · 濾掛20包 $600",
+  notes:"清爽柑橘 × 均衡堅果 × 奶油尾韻，日常百搭。",
+  a:{acid:2,floral:1,fruit:2,ferment:0,nut:4,body:3,bitter:2,sweet:4,milk:3}},
+ {name:"PREMIUM BLEND 濃郁章節", grade:"", cat:"精選配方咖啡豆", roast:"中深焙", process:"精選配方", origin:"祕魯 × 印度 × 衣索比亞",
+  spec:"200g", price:250, others:"400g $480 · 濾掛20包 $600",
+  notes:"黑巧厚實 × 焦糖甜感 × 核桃滑順，拿鐵與義式的絕配。",
+  a:{acid:1,floral:0,fruit:1,ferment:0,nut:5,body:5,bitter:3,sweet:4,milk:5}}
+];
+
+var BEANS = BUILTIN_BEANS;
+var resultShown = false;
+
+/* ================= 第一區塊：雷達圖狀態 =================
+   6 維度 0–5：酸、甜、苦、醇厚、花果香、堅果巧克力。
+   雷達圖頂點可拖（觸控／滑鼠／鍵盤），拖動即時重算下方推薦，不翻頁。 */
+var DEFAULTS = {acid:2.5, sweet:3.5, bitter:1.5, body:3, floralFruit:3, nut:2.5};
+var state = { s:Object.assign({}, DEFAULTS), brew:"drip", budget:"any" };
+var lastResultText = "";
+
+var PRESETS = {
+  balance:{s:{acid:2.5,sweet:3.5,bitter:1.5,body:3,floralFruit:3,nut:2.5}, brew:"drip"},
+  floral: {s:{acid:4.5,sweet:3.5,bitter:0.5,body:2,floralFruit:5,nut:0.5}, brew:"drip"},
+  fruit:  {s:{acid:3.5,sweet:5,bitter:0.5,body:3,floralFruit:4.5,nut:1}, brew:"drip"},
+  nut:    {s:{acid:1,sweet:4,bitter:2.5,body:4.5,floralFruit:1,nut:5}, brew:"drip"},
+  milk:   {s:{acid:1,sweet:4,bitter:3,body:5,floralFruit:0.5,nut:4.5}, brew:"milk"}
+};
+var SLIDER_WORDS = {
+  acid:["幾乎不酸","低酸","柔和","明亮","很明亮","酸甜奔放"],
+  sweet:["清爽","微甜","甜感適中","甜","很甜","甜感飽滿"],
+  bitter:["幾乎不苦","微苦","苦感適中","明顯","深焙感","苦香濃烈"],
+  body:["極清爽","清爽如茶","輕盈","圓潤","濃厚","濃厚滑順"],
+  floralFruit:["低調","淡淡的","適中","明顯","奔放","花果奔放"],
+  nut:["清淡","淡淡的","適中","明顯","濃郁","非常濃郁"]
+};
+var BREW_LABEL = {drip:"手沖黑咖啡", milk:"加奶拿鐵", espresso:"義式濃縮", dripbag:"濾掛方便沖", ice:"冰咖啡"};
+var FLAVOR_LABEL = {floral:"花香柑橘", fruit:"果香甜感", nut:"堅果巧克力", ferment:"發酵酒香"};
+
+var $ = function(id){ return document.getElementById(id); };
+
+/* 六角雷達圖：頂點可拖，步進器一列兩個輔助微調 */
+var DIMS = [
+  {key:"acid",        label:"酸質",       icon:"🍋", sub:"檸檬柑橘", angle:-90},
+  {key:"floralFruit", label:"花果香",     icon:"🌸", sub:"花香莓果", angle:-30},
+  {key:"sweet",       label:"甜感",       icon:"🍯", sub:"蜂蜜焦糖", angle:30},
+  {key:"nut",         label:"堅果巧克力", icon:"🌰", sub:"堅果可可", angle:90},
+  {key:"body",        label:"醇厚度",     icon:"🥛", sub:"牛奶滑順", angle:150},
+  {key:"bitter",      label:"苦感",       icon:"🍫", sub:"黑巧深焙", angle:210}
+];
+var RC = {x:210, y:200, r:125};
+function dimWord(key, v){
+  var wi = v<0.75?0 : v<1.75?1 : v<2.75?2 : v<3.75?3 : v<4.75?4 : 5;
+  return SLIDER_WORDS[key][wi];
+}
+function dimPoint(dim, val, extra){
+  var rad = dim.angle * Math.PI / 180, d = RC.r * (val / 5) + (extra || 0);
+  return {x: RC.x + Math.cos(rad) * d, y: RC.y + Math.sin(rad) * d};
+}
+function radarPoints(vals){
+  return DIMS.map(function(dim){
+    var pt = dimPoint(dim, vals[dim.key]);
+    return pt.x.toFixed(1) + "," + pt.y.toFixed(1);
+  }).join(" ");
+}
+function buildRadar(){
+  var svg = $("radar"), s = "", level, dim, pt;
+  for(level = 1; level <= 5; level++){
+    var ring = {};
+    DIMS.forEach(function(d){ ring[d.key] = level; });
+    s += '<polygon class="radar-grid' + (level === 5 ? " outer" : "") + '" points="' + radarPoints(ring) + '"/>';
+  }
+  DIMS.forEach(function(d){
+    pt = dimPoint(d, 5);
+    s += '<line class="radar-axis" x1="' + RC.x + '" y1="' + RC.y + '" x2="' + pt.x.toFixed(1) + '" y2="' + pt.y.toFixed(1) + '"/>';
+  });
+  s += '<polygon id="radarBean" points=""/><polygon id="radarYou" points=""/>';
+  s += '<text class="radar-center" x="' + RC.x + '" y="' + RC.y + '">☕</text>';
+  DIMS.forEach(function(d){
+    pt = dimPoint(d, 5, 30);
+    s += '<text class="radar-label" x="' + pt.x.toFixed(1) + '" y="' + pt.y.toFixed(1) + '">' +
+         '<tspan id="rl-' + d.key + '" x="' + pt.x.toFixed(1) + '" dy="-2"></tspan>' +
+         '<tspan class="radar-sub" x="' + pt.x.toFixed(1) + '" dy="18">' + d.icon + " " + d.sub + "</tspan></text>";
+  });
+  DIMS.forEach(function(d){
+    s += '<g class="handle" data-key="' + d.key + '" tabindex="0" role="slider" aria-label="' + d.label +
+         '" aria-valuemin="0" aria-valuemax="5"><circle class="hit" r="27"/><circle class="dot" r="13"/><circle class="core" r="4.5"/></g>';
+  });
+  svg.innerHTML = s;
+
+  var dragging = null;
+  function svgPoint(e){
+    var rect = svg.getBoundingClientRect();
+    return {x:(e.clientX - rect.left) * 420 / rect.width,
+            y:(e.clientY - rect.top) * 400 / rect.height};
+  }
+  function valueFromPoint(d, p){
+    var rad = d.angle * Math.PI / 180;
+    var proj = ((p.x - RC.x) * Math.cos(rad) + (p.y - RC.y) * Math.sin(rad)) / RC.r * 5;
+    return Math.max(0, Math.min(5, Math.round(proj * 10) / 10));
+  }
+  function dimByKey(key){
+    for(var i = 0; i < DIMS.length; i++) if(DIMS[i].key === key) return DIMS[i];
+    return null;
+  }
+  svg.querySelectorAll(".handle").forEach(function(h){
+    var key = h.getAttribute("data-key");
+    h.addEventListener("pointerdown", function(e){
+      e.preventDefault();
+      dragging = key;
+      h.classList.add("dragging");
+      if(h.setPointerCapture){ try{ h.setPointerCapture(e.pointerId); }catch(err){} }
+      setDim(key, valueFromPoint(dimByKey(key), svgPoint(e)));
+    });
+    h.addEventListener("pointermove", function(e){
+      if(dragging !== key) return;
+      e.preventDefault();
+      setDim(key, valueFromPoint(dimByKey(key), svgPoint(e)));
+    });
+    function endDrag(){ if(dragging === key){ dragging = null; h.classList.remove("dragging"); } }
+    h.addEventListener("pointerup", endDrag);
+    h.addEventListener("pointercancel", endDrag);
+    h.addEventListener("keydown", function(e){
+      var v = state.s[key], handled = true;
+      if(e.key === "ArrowUp" || e.key === "ArrowRight") v += 0.5;
+      else if(e.key === "ArrowDown" || e.key === "ArrowLeft") v -= 0.5;
+      else if(e.key === "Home") v = 0;
+      else if(e.key === "End") v = 5;
+      else handled = false;
+      if(handled){ e.preventDefault(); setDim(key, Math.max(0, Math.min(5, v))); }
+    });
+  });
+  /* 點雷達圖任一方向：跳到最近的軸設定。滑鼠按下即設；
+     觸控放開時才設（位移小才算點），捲動頁面不受影響。 */
+  var tapStart = null;
+  function setFromTap(e){
+    var p = svgPoint(e), dx = p.x - RC.x, dy = p.y - RC.y;
+    if(Math.sqrt(dx*dx + dy*dy) < 12) return;
+    var best = null, bestDot = -2;
+    DIMS.forEach(function(d){
+      var rad = d.angle * Math.PI / 180;
+      var dot = (dx * Math.cos(rad) + dy * Math.sin(rad)) / Math.sqrt(dx*dx + dy*dy);
+      if(dot > bestDot){ bestDot = dot; best = d; }
+    });
+    if(best) setDim(best.key, valueFromPoint(best, p));
+  }
+  svg.addEventListener("pointerdown", function(e){
+    if(e.target.closest && e.target.closest(".handle")) return;
+    if(e.pointerType === "touch"){ tapStart = {x:e.clientX, y:e.clientY}; return; }
+    setFromTap(e);
+  });
+  svg.addEventListener("pointerup", function(e){
+    if(e.pointerType !== "touch" || !tapStart) return;
+    var moved = Math.sqrt(Math.pow(e.clientX - tapStart.x, 2) + Math.pow(e.clientY - tapStart.y, 2));
+    tapStart = null;
+    if(moved < 12 && !(e.target.closest && e.target.closest(".handle"))) setFromTap(e);
+  });
+  svg.addEventListener("pointercancel", function(){ tapStart = null; });
+}
+function setDim(key, val){
+  state.s[key] = Math.max(0, Math.min(5, Math.round(val * 10) / 10));
+  clearPresets();
+  paintAllControls();
+  updateResult();
+}
+function paintRadar(){
+  var you = $("radarYou"); if(!you) return;
+  you.setAttribute("points", radarPoints(state.s));
+  DIMS.forEach(function(d){
+    var v = state.s[d.key], pt = dimPoint(d, v);
+    var label = $("rl-" + d.key);
+    if(label) label.textContent = d.label + " " + v.toFixed(1);
+    var h = document.querySelector('.handle[data-key="' + d.key + '"]');
+    if(h){
+      h.setAttribute("transform", "translate(" + pt.x.toFixed(1) + "," + pt.y.toFixed(1) + ")");
+      h.setAttribute("aria-valuenow", v.toFixed(1));
+      h.setAttribute("aria-valuetext", d.label + " " + dimWord(d.key, v) + " " + v.toFixed(1));
+    }
+  });
+}
+function paintBeanRadar(bean){
+  var el = $("radarBean"); if(!el || !bean) return;
+  el.setAttribute("points", radarPoints({
+    acid: bean.a.acid, floralFruit: Math.max(bean.a.floral, bean.a.fruit),
+    sweet: bean.a.sweet, nut: bean.a.nut, body: bean.a.body, bitter: bean.a.bitter
+  }));
+}
+function paintAllControls(){
+  paintRadar();
+  document.querySelectorAll(".step-val").forEach(function(el){
+    var key = el.getAttribute("data-key"), v = state.s[key];
+    el.textContent = dimWord(key, v) + " " + v.toFixed(1);
+  });
+}
+function markChips(selector, attr, value){
+  document.querySelectorAll(selector).forEach(function(b){
+    var on = b.getAttribute(attr) === value;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+function clearPresets(){
+  document.querySelectorAll(".preset").forEach(function(b){
+    b.classList.remove("on"); b.setAttribute("aria-pressed","false");
+  });
+}
+function initControls(){
+  buildRadar();
+  paintAllControls();
+  markChips(".brew", "data-brew", state.brew);
+  markChips(".budget", "data-budget", state.budget);
+  document.querySelectorAll(".step-btn").forEach(function(b){
+    b.addEventListener("click", function(){
+      var key = b.getAttribute("data-key");
+      setDim(key, state.s[key] + parseFloat(b.getAttribute("data-step")));
+    });
+  });
+  document.querySelectorAll(".preset").forEach(function(b){
+    b.addEventListener("click", function(){
+      var p = PRESETS[b.getAttribute("data-preset")];
+      if(!p) return;
+      state.s = Object.assign({}, p.s);
+      if(p.brew){ state.brew = p.brew; markChips(".brew", "data-brew", state.brew); }
+      paintAllControls();
+      clearPresets();
+      b.classList.add("on"); b.setAttribute("aria-pressed","true");
+      updateResult();
+    });
+  });
+  document.querySelectorAll(".brew").forEach(function(b){
+    b.addEventListener("click", function(){
+      state.brew = b.getAttribute("data-brew");
+      markChips(".brew", "data-brew", state.brew);
+      updateResult();
+    });
+  });
+  document.querySelectorAll(".budget").forEach(function(b){
+    b.addEventListener("click", function(){
+      state.budget = b.getAttribute("data-budget");
+      markChips(".budget", "data-budget", state.budget);
+      updateResult();
+    });
+  });
+  $("livePick").addEventListener("click", function(){
+    $("result").scrollIntoView({behavior:"smooth", block:"start"});
+  });
+}
+
+/* ================= 推導邏輯 ================= */
+function getAns(){
+  var s = state.s, flavors = [];
+  if(s.nut >= 3 && s.nut >= s.floralFruit + 0.5) flavors = ["nut"];
+  else {
+    if(s.floralFruit >= 3.5) flavors.push(s.acid >= 3.5 ? "floral" : "fruit");
+    if(s.nut >= 3.5) flavors.push("nut");
+    if(s.floralFruit >= 4.5 && s.sweet >= 4.5) flavors = ["ferment"];
+  }
+  return {
+    brew: state.brew,
+    budget: state.budget,
+    acid: s.acid >= 3.5 ? "bright" : (s.acid >= 2 ? "soft" : "none"),
+    flavors: flavors,
+    body: s.body <= 2.2 ? "light" : (s.body >= 3.8 ? "thick" : "round"),
+    bitter: s.bitter <= 1.2 ? "nobitter" : (s.bitter >= 3 ? "dark" : "mild")
+  };
+}
+
+/* 目標風味座標（0–5）：直接來自雷達圖 6 維度，花果香同時對應花香與果香；
+   發酵感由花果香＋甜感推估，加奶表現由喝法決定。 */
+function targetProfile(ans){
+  var s = state.s;
+  return {
+    acid: s.acid, sweet: s.sweet, bitter: s.bitter, body: s.body,
+    floral: s.floralFruit, fruit: s.floralFruit, nut: s.nut,
+    ferment: (s.floralFruit >= 4 && s.sweet >= 4) ? 3 : 1,
+    milk: (ans.brew === "milk" || ans.brew === "espresso") ? 5 : 2
+  };
+}
+
+/* 大方向：產區 / 處理法 / 烘焙度（市面通用，不限豆單） */
+function direction(ans){
+  var f = ans.flavors;
+  var milk = ans.brew==="milk" || ans.brew==="espresso";
+  var d = {};
+
+  if(milk && (ans.acid==="none" || ans.body==="thick" || f.indexOf("nut")>=0)){
+    d.persona = "醇厚奶咖型";
+    d.personaDesc = "你喝的是「咖啡與牛奶的合唱」——豆子要有足夠的醇厚度與巧克力甜感，穿過牛奶還站得住，酸質則要收斂，才不會跟奶打架。";
+    d.origin = "巴西喜拉朵、哥倫比亞、瓜地馬拉安提瓜";
+    d.originAlso = "這類產區天生低酸、堅果巧克力調性強，是義式與拿鐵配方的主力。<b>也可試：</b>秘魯、印度季風豆（厚實低酸）。";
+    d.process = "日曬 或 水洗（配方拼配更穩）";
+    d.processAlso = "日曬給甜感與厚度，水洗給乾淨度；市面上多以<b>拼配（Blend）</b>平衡兩者，萃取容錯率也高。";
+    d.roast = "中焙 ～ 中深焙";
+    d.roastAlso = "焙得夠深，焦糖化與梅納反應帶來巧克力、核桃香，<b>加奶後依然濃郁</b>；太淺會被牛奶沖淡、甚至顯酸。";
+    d.avoid = "淺焙水洗藝妓、肯亞這類明亮酸香豆——黑咖啡很美，加奶後花香被蓋掉、酸質還會跟奶衝突。";
+  } else if(f.indexOf("ferment")>=0){
+    d.persona = "發酵個性型";
+    d.personaDesc = "你喜歡有記憶點的味道。厭氧發酵把果香與酒香推到極致，酸質被甜感包住，是近年精品咖啡最有個性的一條路。";
+    d.origin = "衣索比亞（古吉／西達摩）、哥倫比亞";
+    d.originAlso = "衣索比亞原生種果香底子好，最適合做發酵處理。<b>也可試：</b>哥倫比亞厭氧、哥斯大黎加厭氧蜜處理。";
+    d.process = "厭氧日曬／厭氧蜜處理";
+    d.processAlso = "密封發酵放大<b>熱帶水果、紅酒、蘭姆酒</b>般的香氣，甜感濃、尾韻長；這是處理法在「加戲」，不是豆子壞掉。";
+    d.roast = "淺焙 ～ 淺中焙";
+    d.roastAlso = "焙太深會把發酵香氣燒成苦味；<b>淺中焙</b>剛好把果香與甜感完整保留，又不至於生澀。";
+    d.avoid = "中深焙巴西、深焙配方——厚重苦香會完全蓋掉你喜歡的發酵層次。";
+  } else if(f.indexOf("fruit")>=0 && ans.acid!=="none"){
+    d.persona = "果香甜感型";
+    d.personaDesc = "你要的是「像喝果汁一樣愉悅」的咖啡：果香飽滿、甜感明顯，酸質是水果的酸甜，不是刺激的尖酸。";
+    d.origin = "衣索比亞（西達摩／古吉）、肯亞";
+    d.originAlso = "衣索比亞日曬果甜最奔放；肯亞則是黑醋栗般的明亮果酸。<b>也可試：</b>哥倫比亞粉紅波旁、盧安達。";
+    d.process = "日曬（想要更濃選厭氧日曬）";
+    d.processAlso = "整顆果實曬乾，果肉的糖分慢慢滲進豆子，帶來<b>莓果、桃子、熱帶水果</b>的甜與厚度；水洗則會乾淨許多、果甜較收斂。";
+    d.roast = "淺中焙";
+    d.roastAlso = "淺中焙保留果香與酸甜平衡；再深，果香會退成焦糖與苦味，你喜歡的「水果感」就消失了。";
+    d.avoid = "中深焙以上的豆子與低海拔巴西——果香會被烘焙味取代，只剩厚重。";
+  } else if(f.indexOf("floral")>=0 && ans.acid!=="none"){
+    d.persona = "明亮花香型";
+    d.personaDesc = "你欣賞咖啡最細緻的一面：花香、柑橘、乾淨的酸甜。這是高海拔水洗豆的舞台，沖煮時層次一層一層打開。";
+    d.origin = "衣索比亞（耶加雪菲／古吉）、巴拿馬藝妓";
+    d.originAlso = "耶加雪菲與古吉是花香柑橘的代名詞；藝妓品種花香更上一層。<b>也可試：</b>哥倫比亞蕙蘭水洗、肯亞水洗。";
+    d.process = "水洗";
+    d.processAlso = "水洗把果肉洗淨再乾燥，風味<b>乾淨透明</b>，花香與酸質最清楚；日曬會多果甜、少一點優雅。";
+    d.roast = "淺焙 ～ 淺中焙";
+    d.roastAlso = "淺焙保留花香與明亮酸質；<b>淺中焙</b>多一點甜感與圓潤，是多數人最容易喜歡的平衡點。";
+    d.avoid = "中深焙、巴西日曬——花香在深焙下幾乎留不住，喝到的是巧克力與苦香。";
+  } else if(f.indexOf("nut")>=0 || ans.acid==="none"){
+    d.persona = "堅果巧克力型";
+    d.personaDesc = "你喜歡溫暖、醇厚、順口的經典咖啡味：堅果、巧克力、焦糖，酸質退到幕後，甜感與厚度站上台前。";
+    d.origin = "巴西、瓜地馬拉、秘魯、哥倫比亞";
+    d.originAlso = "中南美洲豆普遍堅果巧克力調性、酸質柔和。<b>也可試：</b>尼加拉瓜、宏都拉斯水洗。";
+    d.process = "日曬（甜厚）或 水洗（乾淨）";
+    d.processAlso = "巴西日曬甜感厚、巧克力感強；瓜地馬拉／秘魯水洗則<b>乾淨順口</b>，兩條路都合你的口味。";
+    d.roast = ans.bitter==="dark" ? "中深焙" : "中焙 ～ 中深焙";
+    d.roastAlso = "中焙讓焦糖化充分發展，堅果與可可香最明顯；<b>中深焙</b>再添苦甜與厚度，酸質幾乎消失。";
+    d.avoid = "淺焙肯亞、淺焙水洗耶加雪菲——明亮酸質正是你想避開的。";
+  } else {
+    d.persona = "圓潤平衡型";
+    d.personaDesc = "你不追求極端，要的是每天都好喝的平衡：有香氣、有甜感、酸苦都不搶戲。這類豆子最耐喝，也最百搭。";
+    d.origin = "哥倫比亞、瓜地馬拉（薇薇特南果）、秘魯";
+    d.originAlso = "這些產區酸甜平衡、焦糖甜感好，是「日常精品」的代表。<b>也可試：</b>衣索比亞中焙、尼加拉瓜。";
+    d.process = "水洗 或 蜜處理";
+    d.processAlso = "水洗乾淨平衡；<b>蜜處理</b>保留部分果膠乾燥，甜感更圓潤，是水洗與日曬之間的好選擇。";
+    d.roast = "淺中焙 ～ 中焙";
+    d.roastAlso = "這個焙度區間香氣、甜感、醇厚度最平衡，黑咖啡與加一點奶都成立。";
+    d.avoid = "極淺焙（酸質尖銳）與極深焙（只剩苦味）——兩端都偏離你喜歡的平衡。";
+  }
+
+  /* 依喝法微調烘焙度建議 */
+  if((ans.brew==="milk"||ans.brew==="espresso") && d.roast.indexOf("淺")===0){
+    d.roastAlso += " 提醒：你選了加奶／濃縮喝法，實際挑豆時建議往<b>中焙以上</b>靠，風味才穿得過牛奶。";
+  }
+  if(ans.brew==="ice"){
+    d.roastAlso += " 做冰咖啡時，甜感會被低溫壓低，建議粉量略增或選<b>果香甜感強</b>的豆子，冰鎮後依然有味。";
+  }
+  return d;
+}
+
+function whyList(ans, d){
+  var list = [];
+  var brewText = {drip:"手沖黑咖啡最能展現產區與處理法的細節，細緻的花果香不會被其他東西蓋掉",
+                  milk:"牛奶會稀釋並包覆風味，豆子需要足夠的醇厚度與甜感，酸質太亮還會跟奶衝突",
+                  espresso:"濃縮萃取把風味濃縮數倍，厚實、低酸、甜感強的豆子最穩，淺焙酸質會被放大到尖銳",
+                  dripbag:"濾掛沖煮條件簡單，選風味明確、容錯率高的豆子，隨手沖都好喝",
+                  ice:"低溫會壓低甜感與香氣，果香與甜感飽滿的豆子做冰咖啡最討喜"}[ans.brew];
+  list.push("<b>喝法（" + BREW_LABEL[ans.brew] + "）：</b>" + brewText + "。");
+  var acidText = {bright:"你喜歡明亮酸甜——這指向高海拔產區（衣索比亞、肯亞）與較淺的烘焙，酸質才留得住",
+                  soft:"你接受柔和的酸——中海拔產區或淺中～中焙最合適，酸甜平衡不刺激",
+                  none:"你不要酸——選低海拔或中南美產區、焙度往中深走，酸質自然退場，換來醇厚甜感"}[ans.acid];
+  list.push("<b>酸度：</b>" + acidText + "。");
+  var flavorNames = ans.flavors.length ? ans.flavors.map(function(f){ return FLAVOR_LABEL[f]; }).join("、") : "平衡取向";
+  list.push("<b>風味方向（" + flavorNames + "）：</b>香氣主要由產區品種與處理法決定——水洗乾淨花香、日曬果甜飽滿、厭氧發酵最濃郁，堅果巧克力則來自中南美產區與較深烘焙。");
+  var bodyText = {light:"清爽茶感來自高海拔水洗豆與淺焙，口感輕盈乾淨",
+                  round:"圓潤平衡多見於哥倫比亞、瓜地馬拉等中南美水洗豆與中焙",
+                  thick:"濃厚滑順需要低海拔日曬豆或中深焙，油脂與可溶物帶來包覆感"}[ans.body];
+  list.push("<b>口感：</b>" + bodyText + "。");
+  return list;
+}
+
+/* 豆單評分：與目標座標的加權距離 */
+function scoreBeans(ans, t){
+  var weights = {acid:1.5, floral:0.9, fruit:0.9, ferment:0.8, nut:1.2, body:1.1, bitter:1.2, sweet:0.9, milk:1.3};
+  var scored = BEANS.map(function(b){
+    var dist = 0, wsum = 0;
+    Object.keys(weights).forEach(function(k){
+      var diff = b.a[k] - t[k];
+      dist += weights[k] * diff * diff;
+      wsum += weights[k];
+    });
+    var score = 100 - Math.sqrt(dist / wsum) * 13;
+    if(ans.budget==="value" && b.price<=250) score += 3.5;
+    if(ans.budget==="estate" && b.price>=380) score += 3.5;
+    if(ans.budget==="value" && b.price>=420) score -= 2;
+    if(ans.budget==="estate" && b.price<=250 && b.cat!=="精選配方咖啡豆") score -= 1.5;
+    if(ans.brew==="dripbag" && b.others.indexOf("濾掛")>=0) score += 0.8;
+    return {bean:b, score:Math.max(68, Math.min(98, Math.round(score)))};
+  });
+  scored.sort(function(x,y){ return y.score - x.score; });
+  /* 前三名盡量不重複同一支豆的不同焙度（夏茉卡 G1/G2 只留一款） */
+  var picked = [], usedBase = {};
+  for(var i=0;i<scored.length && picked.length<3;i++){
+    var base = scored[i].bean.name.replace(/\s*(G1|G2|G4|SHB|Super C)\s*$/,"");
+    if(usedBase[base] && picked.length<2) continue;
+    if(usedBase[base]) continue;
+    usedBase[base] = true;
+    picked.push(scored[i]);
+  }
+  return picked;
+}
+
+function fitReasons(bean, ans){
+  var a = bean.a, r = [];
+  if(ans.acid==="bright" && a.acid>=4) r.push("<b>酸質明亮</b>，正是你喜歡的水果酸甜");
+  if(ans.acid==="none" && a.acid<=2) r.push("<b>幾乎不酸</b>，順口醇厚");
+  if(ans.acid==="soft" && a.acid>=2 && a.acid<=3) r.push("<b>酸質柔和</b>，有層次不刺激");
+  if(ans.flavors.indexOf("floral")>=0 && a.floral>=4) r.push("<b>花香突出</b>，清新優雅");
+  if(ans.flavors.indexOf("fruit")>=0 && a.fruit>=4) r.push("<b>果香飽滿</b>，甜感明顯");
+  if(ans.flavors.indexOf("nut")>=0 && a.nut>=4) r.push("<b>堅果巧克力</b>調性濃郁");
+  if(ans.flavors.indexOf("ferment")>=0 && a.ferment>=4) r.push("<b>發酵酒香</b>個性鮮明");
+  if((ans.brew==="milk"||ans.brew==="espresso") && a.milk>=4) r.push("<b>加奶也站得住</b>，咖啡味不被奶淹沒");
+  if(ans.body==="thick" && a.body>=4) r.push("<b>醇厚度高</b>，入口包覆感強");
+  if(ans.body==="light" && a.body<=2) r.push("<b>口感清爽</b>，像茶一樣輕盈");
+  if(ans.bitter==="nobitter" && a.bitter<=1) r.push("<b>幾乎不苦</b>，以香甜為主");
+  if(ans.bitter==="dark" && a.bitter>=3) r.push("<b>深焙苦香</b>到位");
+  if(ans.budget==="value" && bean.price<=250) r.push("<b>經典超值價</b>，先試不心疼");
+  if(r.length===0) r.push("整體風味座標與你的喜好最接近");
+  return r.slice(0,3);
+}
+
+function brewTip(ans){
+  var tips = {
+    drip:"手沖建議水溫 90～93°C、粉水比 1:15，先注少量水悶蒸 30 秒再分段注水。淺中焙豆水溫可略高把香氣打開，中深焙則降到 88～90°C 避免苦味被放大。接單鮮烘的豆子，建議烘後養豆 5～7 天再開喝，風味最完整。",
+    milk:"拿鐵建議用雙份濃縮（約 18g 粉萃 36g 液）配 180～220ml 牛奶，咖啡味才不會被奶稀釋。選中焙以上的豆子，巧克力與堅果香跟奶最合；若想喝出層次，試試少奶的短笛（Piccolo）。",
+    espresso:"濃縮建議粉量 18～20g、25～30 秒萃出約 2 倍液重。流速太快會酸、太慢會苦，先固定粉量再微調研磨。深焙豆養豆約 7～10 天，油脂與甜感最穩定。",
+    dripbag:"濾掛先以少量熱水悶蒸 20 秒，再分 2～3 次注水到約 180ml，水溫 90°C 左右。想更濃就少注一點水（150ml），想清爽就拉長到 200ml——同一包濾掛也能調出自己的濃度。",
+    ice:"冰手沖可用 1:10 粉水比熱萃後直接沖入冰塊，香氣保留最好；冷萃則以 1:12 冷水浸泡 12～16 小時，甜感圓潤、酸質柔和。果香日曬豆做冰的，甜感特別迷人。"
+  };
+  return tips[ans.brew];
+}
+
+function processBadge(p){
+  if(p==="水洗") return '<span class="badge wash">水洗</span>';
+  if(p==="日曬") return '<span class="badge nat">日曬</span>';
+  if(p==="厭氧日曬") return '<span class="badge ana">厭氧日曬</span>';
+  return '<span class="badge blend">' + p + '</span>';
+}
+
+function updateResult(){
+  var ans = getAns();
+  var t = targetProfile(ans);
+  var d = direction(ans);
+  var top = scoreBeans(ans, t);
+
+
+  $("personaTitle").textContent = "你是「" + d.persona + "」";
+  $("personaDesc").textContent = d.personaDesc;
+
+  var sv = state.s;
+  var chips = [BREW_LABEL[ans.brew],
+    "酸質 " + sv.acid.toFixed(1), "甜感 " + sv.sweet.toFixed(1),
+    "苦感 " + sv.bitter.toFixed(1), "醇厚 " + sv.body.toFixed(1),
+    "花果香 " + sv.floralFruit.toFixed(1), "堅果巧克力 " + sv.nut.toFixed(1)];
+  $("answersLine").innerHTML = chips.map(function(c){ return "<span>" + c + "</span>"; }).join("");
+
+  $("dirOrigin").textContent = d.origin;
+  $("dirOriginAlso").innerHTML = d.originAlso;
+  $("dirProcess").textContent = d.process;
+  $("dirProcessAlso").innerHTML = d.processAlso;
+  $("dirRoast").textContent = d.roast;
+  $("dirRoastAlso").innerHTML = d.roastAlso;
+
+  $("whyList").innerHTML = whyList(ans,d).map(function(w){ return "<li>" + w + "</li>"; }).join("");
+  $("avoidLine").innerHTML = "<b>先避開：</b>" + d.avoid;
+
+
+  var rankNames = ["首選推薦","第二選擇","也可以試"];
+  $("beanCards").innerHTML = top.map(function(s, i){
+    var b = s.bean;
+    return '<article class="bean' + (i===0 ? " top" : "") + '">' +
+      '<div class="rank"><span class="r">' + rankNames[i] + '</span><span class="match">配對 ' + s.score + '%</span></div>' +
+      '<h4>' + b.name + (b.grade ? " " + b.grade : "") + '</h4>' +
+      '<div class="badges"><span class="badge">' + b.cat + '</span><span class="badge">' + b.roast + '</span>' + processBadge(b.process) + '</div>' +
+      '<p class="notes">' + b.notes + '</p>' +
+      '<ul class="fit">' + fitReasons(b, ans).map(function(r){ return "<li>" + r + "</li>"; }).join("") + '</ul>' +
+      '<div class="price"><div class="main"><small>' + b.spec + '</small> $' + b.price + '</div>' +
+      '<div class="others">' + b.others + '</div></div>' +
+    '</article>';
+  }).join("");
+
+  $("brewTip").textContent = brewTip(ans);
+  renderAllBeans();
+  $("copyMsg").textContent = "";
+
+  lastResultText =
+    "【逗珈手咖啡風味配對】\n" +
+    "我的風味輪廓：" + d.persona + "（酸 " + sv.acid.toFixed(1) + "／甜 " + sv.sweet.toFixed(1) + "／苦 " + sv.bitter.toFixed(1) + "／醇厚 " + sv.body.toFixed(1) + "／花果香 " + sv.floralFruit.toFixed(1) + "／堅果巧克力 " + sv.nut.toFixed(1) + "）\n" +
+    "適合的大方向：\n・產區：" + d.origin + "\n・處理法：" + d.process + "\n・烘焙度：" + d.roast + "\n" +
+    "逗珈手豆單推薦：\n" +
+    top.map(function(s,i){
+      var b = s.bean;
+      return (i+1) + ". " + b.name + (b.grade ? " " + b.grade : "") + "（" + b.roast + "・" + b.process + "）" +
+             b.spec + " $" + b.price + "，配對 " + s.score + "%";
+    }).join("\n") +
+    "\n官網選豆：https://daokachu.com/";
+
+  resultShown = true;
+  var topBean = top[0].bean;
+  $("livePickName").textContent = topBean.name + (topBean.grade ? " " + topBean.grade : "") +
+    " · 配對 " + top[0].score + "%";
+  paintBeanRadar(topBean);
+}
+
+function renderAllBeans(){
+  var cats = [];
+  BEANS.forEach(function(b){ if(cats.indexOf(b.cat)<0) cats.push(b.cat); });
+  var title = document.getElementById("allBeansTitle");
+  if(title) title.textContent = "看逗珈手完整豆單（" + BEANS.length + " 款）";
+  $("allBeans").innerHTML = cats.map(function(cat){
+    var items = BEANS.filter(function(b){ return b.cat===cat; });
+    return '<div class="all-group"><h5>' + cat + '</h5><ul>' +
+      items.map(function(b){
+        return '<li><span>' + b.name + (b.grade ? " " + b.grade : "") +
+               ' <span style="color:var(--muted)">· ' + b.process + ' · ' + b.roast + '</span></span>' +
+               '<span class="p">' + b.spec + ' $' + b.price + '</span></li>';
+      }).join("") + '</ul></div>';
+  }).join("");
+}
+
+$("btnRestart").addEventListener("click", function(){
+  state.s = Object.assign({}, DEFAULTS);
+  state.brew = "drip"; state.budget = "any";
+  paintAllControls();
+  markChips(".brew", "data-brew", state.brew);
+  markChips(".budget", "data-budget", state.budget);
+  clearPresets();
+  document.querySelector('.preset[data-preset="balance"]').classList.add("on");
+  updateResult();
+  $("controls").scrollIntoView({behavior:"smooth", block:"start"});
+});
+$("btnCopy").addEventListener("click", function(){
+  var msg = $("copyMsg");
+  function done(){ msg.textContent = "已複製！可以貼到 LINE@ 傳給逗珈手，或自己留著選豆。"; }
+  function fail(){ msg.textContent = "複製失敗，請直接截圖結果頁即可。"; }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(lastResultText).then(done, fail);
+  } else {
+    var ta = document.createElement("textarea");
+    ta.value = lastResultText; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy") ? done() : fail(); } catch(e){ fail(); }
+    document.body.removeChild(ta);
+  }
+});
+
+
+/* ================= 豆單自動載入：只讀快速下單 =================
+   快速下單頁面是 Apps Script HtmlService，瀏覽器跨網域 fetch 讀不到
+   （回應沒有 Access-Control-Allow-Origin，之前就是這樣被擋、才誤退回
+   本地檔案）。可跨網域的讀法是讓快速下單以 ContentService 回 JSON：
+   那種回應帶 Access-Control-Allow-Origin: *（橘貓計數就是這樣跨網域讀的）。
+   所以這裡讀 QUICK_ORDER_URL + "?menu=1" 並解析 JSON（也接受 HTML，
+   以防日後 HtmlService 開放跨網域），再退一步用 JSONP script 標籤讀
+   "?menu=1&callback=..."。兩條都讀不到時，用內建豆單——2026/12/24 已
+   實測與快速下單現行商品逐項核對一致（18 款，彩蛋排除）。
+   不讀任何本地豆單檔，頁尾也不顯示豆單來源。 */
+function clamp5(x){ return Math.max(0, Math.min(5, x)); }
+function inferAttrs(name, roast, process, cat){
+  var a = {acid:2.5, floral:1.5, fruit:2, ferment:0.5, nut:2, body:3, bitter:1.8, sweet:4, milk:2.5};
+  var n = name + " " + cat;
+  if(/衣索比亞|耶加|古吉|西達摩|班奇馬吉/.test(n)){ a.acid+=1.3; a.floral+=1.8; a.fruit+=1; a.body-=0.6; a.milk-=1; }
+  if(/肯亞/.test(n)){ a.acid+=2.2; a.fruit+=1.5; a.floral+=0.3; a.milk-=1.2; }
+  if(/巴西/.test(n)){ a.acid-=1.4; a.nut+=2.6; a.body+=1.6; a.milk+=2.2; a.floral-=1; }
+  if(/瓜地馬拉|秘魯|祕魯|哥倫比亞|尼加拉瓜|宏都拉斯/.test(n)){ a.nut+=1.6; a.acid-=0.5; a.body+=0.6; a.milk+=1.1; }
+  if(/藝妓|瑰夏|Geisha/i.test(n)){ a.floral+=1.8; a.acid+=0.8; a.fruit+=0.6; }
+  if(/厭氧/.test(process)){ a.ferment=4.6; a.fruit+=1.6; a.sweet+=0.8; a.body+=0.3; }
+  else if(/日曬/.test(process)){ a.fruit+=1.5; a.ferment+=1.4; a.sweet+=0.9; a.body+=0.5; }
+  else if(/蜜處理/.test(process)){ a.sweet+=0.9; a.fruit+=0.7; a.body+=0.4; }
+  else if(/水洗/.test(process)){ a.floral+=0.6; a.ferment=0; }
+  if(/淺/.test(roast)){ a.bitter=0.9; a.acid+=0.5; a.body-=0.5; }
+  else if(/中深|深焙/.test(roast)){ a.bitter=3.2; a.acid-=1.1; a.body+=1.2; a.milk+=1.5; a.nut+=1; a.floral-=1; }
+  else if(/中/.test(roast)){ a.bitter=2; a.nut+=0.5; a.milk+=0.6; }
+  if(/配方|BLEND/i.test(n) && /濃郁|PREMIUM/i.test(n)){ a.nut=5; a.body=5; a.milk=5; a.acid=1; }
+  if(/配方|BLEND/i.test(n) && /晨光|DELUXE/i.test(n)){ a.floral=4; a.fruit=4; a.acid=3; }
+  if(/配方|BLEND/i.test(n) && /逗點|CLASSIC/i.test(n)){ a.nut=4; a.acid=2; a.milk=3; }
+  Object.keys(a).forEach(function(k){ a[k]=clamp5(Math.round(a[k]*10)/10); });
+  return a;
+}
+function knownBean(name, cat){
+  var i;
+  for(i=0; i<BUILTIN_BEANS.length; i++)
+    if(BUILTIN_BEANS[i].name === name && BUILTIN_BEANS[i].cat === cat) return BUILTIN_BEANS[i];
+  for(i=0; i<BUILTIN_BEANS.length; i++)
+    if(BUILTIN_BEANS[i].name === name) return BUILTIN_BEANS[i];
+  return null;
+}
+function applyMenu(beans){
+  if(!beans || beans.length < 6) return false;
+  BEANS = beans;
+  renderAllBeans();
+  updateResult(); /* 豆單晚到就即時重算推薦，不跳動畫面 */
+  return true;
+}
+/* ---- 快速下單 Apps Script 商品解析 ----
+   頁面 HTML 內含 CATS 商品資料（分類 title、specs、items 的
+   name/grade/process/roastTag/flavor/prices）。Apps Script 會把內容
+   跳脫（\\x22、\\n 等），先還原再解析。烘豆師の彩蛋分類整類排除，
+   不進配對、不顯示。與內建豆單同名者沿用專業風味屬性與描述，
+   新商品則依產區／處理法／烘焙度關鍵字推估。 */
+var QUICK_ORDER_URL = "https://script.google.com/macros/s/AKfycbzBakwRnuMz1DPfDqyxwm25zRng0OkzHI0HuHCkvchjGHtfx5qck0Oke2Z0S3IHSQeL/exec";
+
+function unescapeAppsScript(text){
+  var t = String(text || "");
+  for(var i=0;i<3;i++){
+    t = t.replace(/\\\\x/g, "\\x").replace(/\\\\"/g, '\\"')
+         .replace(/\\\\n/g, "\\n").replace(/\\\\\//g, "\\/");
+  }
+  t = t.replace(/\\x([0-9a-fA-F]{2})/g, function(m,h){ return String.fromCharCode(parseInt(h,16)); })
+       .replace(/\\u([0-9a-fA-F]{4})/g, function(m,h){ return String.fromCharCode(parseInt(h,16)); })
+       .replace(/\\"/g, '"').replace(/\\n/g, "\n").replace(/\\\//g, "/");
+  return t;
+}
+function specList(t, varName, fallback){
+  var m = t.match(new RegExp(varName + "\\s*=\\s*\\[([^\\]]*)\\]"));
+  if(!m) return fallback;
+  var out = [], re = /"([^"]+)"/g, q;
+  while((q = re.exec(m[1])) !== null) out.push(q[1]);
+  return out.length ? out : fallback;
+}
+function fieldOf(chunk, key){
+  var m = chunk.match(new RegExp(key + '\\s*:\\s*"([^"]*)"'));
+  return m ? m[1] : "";
+}
+function parseQuickOrder(html){
+  var t = unescapeAppsScript(html);
+  var specEstate = specList(t, "SPEC_ESTATE", ["227g(半磅)", "一磅", "濾掛20包"]);
+  var specGram   = specList(t, "SPEC_GRAM",   ["200g", "400g", "濾掛20包"]);
+  var beans = [];
+  var titleRe = /title\s*:\s*"([^"]+)"/g, titles = [], m;
+  while((m = titleRe.exec(t)) !== null) titles.push({title:m[1], at:m.index});
+  for(var ci=0; ci<titles.length; ci++){
+    var cat = titles[ci].title;
+    if(/彩蛋/.test(cat)) continue; /* 烘豆師の彩蛋：整類排除 */
+    if(!/咖啡豆/.test(cat)) continue;
+    var seg = t.slice(titles[ci].at, ci+1<titles.length ? titles[ci+1].at : t.length);
+    var specs = /specs\s*:\s*SPEC_ESTATE/.test(seg) ? specEstate : specGram;
+    var itemRe = /\{\s*id\s*:\s*\d+[\s\S]*?prices\s*:\s*\[([\d,\s]+)\]\s*\}/g, im;
+    while((im = itemRe.exec(seg)) !== null){
+      var chunk = im[0];
+      if(/egg\s*:\s*true/.test(chunk)) continue;
+      var name = fieldOf(chunk, "name");
+      if(!name || /彩蛋/.test(name)) continue;
+      var prices = im[1].split(",").map(function(x){ return parseInt(x,10) || 0; });
+      if(!prices[0]) continue;
+      var grade = fieldOf(chunk, "grade");
+      var gm = name.match(/\s+(G\d)\s*$/);
+      if(!grade && gm){ grade = gm[1]; name = name.replace(/\s+G\d\s*$/, ""); }
+      var roast = fieldOf(chunk, "roastTag") ||
+                  (cat.match(/淺中焙|中深焙|中烘焙|淺焙|深焙/) || ["中烘焙"])[0];
+      var process = fieldOf(chunk, "process") ||
+                    (name.match(/厭氧日曬|厭氧蜜處理|日曬|水洗|蜜處理/) || ["精選配方"])[0];
+      var others = "";
+      for(var pi=1; pi<prices.length && pi<specs.length; pi++){
+        if(prices[pi]) others += (others ? " · " : "") + specs[pi] + " $" + prices[pi];
+      }
+      var known = null;
+      for(var bi=0; bi<BUILTIN_BEANS.length; bi++){ /* 先同名同分類（夏茉卡淺中／中焙分開） */
+        if(BUILTIN_BEANS[bi].name === name && BUILTIN_BEANS[bi].cat === cat){ known = BUILTIN_BEANS[bi]; break; }
+      }
+      if(!known) for(var bj=0; bj<BUILTIN_BEANS.length; bj++){
+        if(BUILTIN_BEANS[bj].name === name){ known = BUILTIN_BEANS[bj]; break; }
+      }
+      var notes = fieldOf(chunk, "flavor") || (known ? known.notes : "") ||
+                  "風味方向依" + process + "與" + roast + "推估，實際風味以門市／官網說明為準。";
+      beans.push({
+        name:name, grade:grade, cat:cat, roast:roast, process:process,
+        origin: fieldOf(chunk, "origin") || (known ? known.origin : ""),
+        spec: specs[0] || "200g", price: prices[0], others: others,
+        notes: notes,
+        a: known ? known.a : inferAttrs(name, roast, process, cat)
+      });
+    }
+  }
+  return beans;
+}
+
+function fetchText(url, timeoutMs){
+  var opts = {cache:"no-store"};
+  var timer = null;
+  if(window.AbortController){
+    var ctrl = new AbortController();
+    opts.signal = ctrl.signal;
+    timer = setTimeout(function(){ ctrl.abort(); }, timeoutMs || 9000);
+  }
+  return fetch(url, opts).then(function(r){
+    if(timer) clearTimeout(timer);
+    if(!r.ok) throw new Error("http " + r.status);
+    return r.text();
+  }, function(e){ if(timer) clearTimeout(timer); throw e; });
+}
+
+/* ?menu=1 回 JSON 時的解析：陣列，或 {beans|items|menu:[...]}；
+   每款欄位 name/cat/roast/process/spec/price/others/notes/grade，
+   彩蛋整類排除，同名沿用專業風味屬性，新商品依關鍵字推估。 */
+function parseMenuJson(data){
+  var list = Array.isArray(data) ? data
+           : (data && (data.beans || data.items || data.menu)) || [];
+  var out = [];
+  list.forEach(function(it){
+    if(!it || !it.name) return;
+    var cat = it.cat || it.category || "精選咖啡豆";
+    if(/彩蛋/.test(it.name + cat) || it.egg) return;
+    var roast = it.roast || it.roastTag ||
+                (cat.match(/淺中焙|中深焙|中烘焙|淺焙|深焙/) || ["中烘焙"])[0];
+    var process = it.process || "精選配方";
+    var known = knownBean(it.name, cat);
+    out.push({
+      name: it.name, grade: it.grade || (known ? known.grade : ""),
+      cat: cat, roast: roast, process: process,
+      origin: it.origin || (known ? known.origin : ""),
+      spec: it.spec || (known ? known.spec : "200g"),
+      price: parseInt(it.price, 10) || (known ? known.price : 0),
+      others: it.others || (known ? known.others : ""),
+      notes: it.notes || it.flavor || (known ? known.notes : "") ||
+             "風味方向依" + process + "與" + roast + "推估，實際風味以門市／官網說明為準。",
+      a: known ? known.a : inferAttrs(it.name, roast, process, cat)
+    });
+  });
+  return out;
+}
+function parseMenuPayload(text){
+  var t = String(text || "").trim();
+  if(t.charAt(0) === "{" || t.charAt(0) === "["){
+    try{ return parseMenuJson(JSON.parse(t)); }catch(e){ return []; }
+  }
+  return parseQuickOrder(text);
+}
+function loadMenuJsonp(){
+  var cb = "__daokachuMenuCb", done = false;
+  var script = document.createElement("script");
+  function cleanup(){
+    if(done) return; done = true;
+    try{ delete window[cb]; }catch(e){ window[cb] = undefined; }
+    if(script.parentNode) script.parentNode.removeChild(script);
+  }
+  window[cb] = function(data){ cleanup(); applyMenu(parseMenuJson(data)); };
+  script.onerror = cleanup;
+  script.src = QUICK_ORDER_URL + "?menu=1&callback=" + cb;
+  document.head.appendChild(script);
+  setTimeout(cleanup, 9000);
+}
+function loadMenu(){
+  if(!window.fetch){ loadMenuJsonp(); return; }
+  fetchText(QUICK_ORDER_URL + "?menu=1", 9000).then(function(text){
+    if(applyMenu(parseMenuPayload(text))) return;
+    throw new Error("menu parse empty");
+  }).catch(function(){ loadMenuJsonp(); });
+}
+
+initControls();
+updateResult();
+loadMenu();
+})();
+</script>
+</body>
+</html>
