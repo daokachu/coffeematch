@@ -44,6 +44,8 @@
   .steps-note span{background:rgba(255,253,248,.85);border:1px solid var(--line);border-radius:999px;
     padding:6px 14px;font-size:13.5px;color:var(--ink2);font-weight:700}
   .steps-note span i{font-style:normal;color:var(--amber);margin-right:5px}
+  .usage-count{margin:20px 2px 0;min-height:18px;text-align:right;font-size:12.5px;font-weight:700;
+    letter-spacing:.04em;color:var(--muted)}
 
   /* ---------- 第一區塊：風味雷達圖 ---------- */
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
@@ -147,7 +149,7 @@
   .bean .rank{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
   .bean .rank .r{font-size:13px;font-weight:900;letter-spacing:.1em;color:var(--coffee2)}
   .bean .match{font-size:15px;font-weight:900;color:var(--green);background:#eaf3e6;border-radius:999px;padding:4px 12px}
-  .bean h4{margin:0;font-size:19px;font-weight:900;line-height:1.5}
+  .bean h4{margin:0;font-size:19px;font-weight:900;line-height:1.5;overflow-wrap:anywhere}
   .badges{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0 4px}
   .badge{font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 11px;background:#f3e7d3;color:var(--ink2)}
   .badge.wash{background:var(--wash);color:var(--wash-ink)}
@@ -158,9 +160,11 @@
   .bean .fit{margin:11px 0 0;padding-left:18px;font-size:14.5px;line-height:1.75;color:var(--ink2)}
   .bean .fit b{color:var(--ink)}
   .bean .price{margin-top:auto;padding-top:16px}
-  .bean .price .main{font-size:21px;font-weight:900;color:var(--coffee)}
+  .bean .price .main{font-size:21px;font-weight:900;color:var(--coffee);white-space:nowrap}
   .bean .price .main small{font-size:14px;font-weight:800;color:var(--muted)}
-  .bean .price .others{margin-top:3px;font-size:13.5px;color:var(--muted);line-height:1.6}
+  .bean .price .others{margin-top:5px;font-size:14px;color:var(--muted);line-height:1.7;
+    display:flex;flex-wrap:wrap;gap:1px 12px}
+  .bean .price .others span{white-space:nowrap}
 
   .brew-tip{margin-top:14px;background:#fdf6e9;border:1px solid #ecdcc0;border-radius:var(--radius);padding:20px 22px}
   .brew-tip h4{margin:0 0 8px;font-size:16.5px;font-weight:900;color:var(--coffee)}
@@ -202,6 +206,11 @@
     .live-pick .lp-name{font-size:16px}
     .direction{grid-template-columns:1fr}
     .beans{grid-template-columns:1fr}
+    .bean{padding:18px 16px}
+    .bean h4{font-size:18.5px}
+    .bean .price .main{font-size:20px}
+    .bean .price .others{font-size:14.5px}
+    .live-pick .lp-name{overflow-wrap:anywhere}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -347,8 +356,9 @@
   <footer>
     逗珈手咖啡 · 接單鮮烘，新鮮喝得到<br>
     <a href="https://daokachu.com/" target="_blank" rel="noopener">daokachu.com</a>
-    <span>· 版次 202612241119</span>
+    <span>· 版次 202612241146</span>
   </footer>
+  <p class="usage-count" id="usageCount" aria-live="polite"></p>
 </div>
 
 <script>
@@ -899,14 +909,24 @@ function updateResult(){
   var rankNames = ["首選推薦","第二選擇","也可以試"];
   $("beanCards").innerHTML = top.map(function(s, i){
     var b = s.bean;
+    /* 徽章去重：完整品名或分類已含烘焙度／處理法（如「… G1 水洗」、
+       分類「淺中焙」）就不再另外顯示，避免烘焙度、處理法重複出現。 */
+    var badges = '<span class="badge">' + b.cat + '</span>';
+    if(b.roast && b.cat.indexOf(b.roast) < 0 && b.name.indexOf(b.roast) < 0)
+      badges += '<span class="badge">' + b.roast + '</span>';
+    if(b.process && b.cat.indexOf(b.process) < 0 && b.name.indexOf(b.process) < 0)
+      badges += processBadge(b.process);
+    var others = b.others ? b.others.split(" · ").map(function(o){
+      return "<span>" + o + "</span>";
+    }).join("") : "";
     return '<article class="bean' + (i===0 ? " top" : "") + '">' +
       '<div class="rank"><span class="r">' + rankNames[i] + '</span><span class="match">配對 ' + s.score + '%</span></div>' +
       '<h4>' + b.name + (b.grade ? " " + b.grade : "") + '</h4>' +
-      '<div class="badges"><span class="badge">' + b.cat + '</span><span class="badge">' + b.roast + '</span>' + processBadge(b.process) + '</div>' +
+      '<div class="badges">' + badges + '</div>' +
       '<p class="notes">' + b.notes + '</p>' +
       '<ul class="fit">' + fitReasons(b, ans).map(function(r){ return "<li>" + r + "</li>"; }).join("") + '</ul>' +
       '<div class="price"><div class="main"><small>' + b.spec + '</small> $' + b.price + '</div>' +
-      '<div class="others">' + b.others + '</div></div>' +
+      '<div class="others">' + others + '</div></div>' +
     '</article>';
   }).join("");
 
@@ -964,13 +984,23 @@ function inferAttrs(name, roast, process, cat){
   Object.keys(a).forEach(function(k){ a[k]=clamp5(Math.round(a[k]*10)/10); });
   return a;
 }
+/* ?menu=1 已回完整品名（如「衣索比亞 紅圈計畫 花貝果娜 G1 厭氧日曬」），
+   品名、分類、規格、價格直接照 JSON 顯示，不再對照補名。knownBean
+   只用來沿用內建的風味屬性與風味描述做配對評分（JSON 沒有這兩項），
+   並以分類區分同名不同焙度（夏茉卡淺中焙／中烘焙）。 */
+function normName(s){ return String(s || "").replace(/\s+/g, "").toUpperCase(); }
 function knownBean(name, cat){
-  var i;
-  for(i=0; i<BUILTIN_BEANS.length; i++)
-    if(BUILTIN_BEANS[i].name === name && BUILTIN_BEANS[i].cat === cat) return BUILTIN_BEANS[i];
-  for(i=0; i<BUILTIN_BEANS.length; i++)
-    if(BUILTIN_BEANS[i].name === name) return BUILTIN_BEANS[i];
-  return null;
+  var target = normName(name);
+  var cands = BUILTIN_BEANS.filter(function(b){
+    var full = normName(b.name + (b.grade ? " " + b.grade : ""));
+    return full === target || full.indexOf(target) >= 0 || target.indexOf(normName(b.name)) >= 0;
+  });
+  if(!cands.length) return null;
+  if(cat){
+    for(var i=0; i<cands.length; i++)
+      if(cands[i].cat.indexOf(cat) >= 0 || cat.indexOf(cands[i].cat) >= 0) return cands[i];
+  }
+  return cands[0];
 }
 function applyMenu(beans){
   if(!beans || beans.length < 6) return false;
@@ -1076,9 +1106,14 @@ function fetchText(url, timeoutMs){
   }, function(e){ if(timer) clearTimeout(timer); throw e; });
 }
 
-/* ?menu=1 回 JSON 時的解析：陣列，或 {beans|items|menu:[...]}；
-   每款欄位 name/cat/roast/process/spec/price/others/notes/grade，
-   彩蛋整類排除，同名沿用專業風味屬性，新商品依關鍵字推估。 */
+/* ?menu=1（快速下單第 39 版起）回完整品名與完整規格，實測 18 款：
+   {ok,count:18,items:[{name:"衣索比亞 古吉 水風鈴 G1 水洗",
+   category:"淺中焙",options:[{label:"227g(半磅)",price:520},
+   {label:"一磅",price:1000},{label:"濾掛20包",price:800}]}, …]}
+   品名、分類、規格、價格全部直接照 JSON 原樣顯示，不再對照內建
+   豆單補名或換規格寫法；每天 04:00 比對更新 JSON 後自動跟著走。
+   烘焙度／處理法由品名與分類判讀（只供徽章去重與新品推估），
+   風味屬性與描述沿用內建資料評分。彩蛋整類排除。 */
 function parseMenuJson(data){
   var list = Array.isArray(data) ? data
            : (data && (data.beans || data.items || data.menu)) || [];
@@ -1087,17 +1122,36 @@ function parseMenuJson(data){
     if(!it || !it.name) return;
     var cat = it.cat || it.category || "精選咖啡豆";
     if(/彩蛋/.test(it.name + cat) || it.egg) return;
-    var roast = it.roast || it.roastTag ||
-                (cat.match(/淺中焙|中深焙|中烘焙|淺焙|深焙/) || ["中烘焙"])[0];
-    var process = it.process || "精選配方";
     var known = knownBean(it.name, cat);
+    var opts = Array.isArray(it.options) ? it.options.filter(function(o){
+      return o && parseInt(o.price, 10) > 0;
+    }) : [];
+    var spec, price, others = "";
+    if(opts.length){
+      spec = opts[0].label || "200g";
+      price = parseInt(opts[0].price, 10);
+      for(var i=1; i<opts.length; i++){
+        others += (others ? " · " : "") + (opts[i].label || "") +
+                  " $" + parseInt(opts[i].price, 10);
+      }
+    } else {
+      spec = it.spec || "200g";
+      price = parseInt(it.price, 10) || 0;
+      others = it.others || "";
+    }
+    if(!price) return;
+    var roast = it.roast || it.roastTag ||
+                ((it.name + " " + cat).match(/淺中焙|中深焙|中烘焙|淺焙|深焙/) ||
+                 [known ? known.roast : "中烘焙"])[0];
+    var process = it.process ||
+                  (it.name.match(/厭氧日曬|厭氧蜜處理|日曬|水洗|蜜處理/) ||
+                   [known ? known.process : "精選配方"])[0];
     out.push({
-      name: it.name, grade: it.grade || (known ? known.grade : ""),
+      name: it.name,
+      grade: (it.grade && it.name.indexOf(it.grade) < 0) ? it.grade : "",
       cat: cat, roast: roast, process: process,
       origin: it.origin || (known ? known.origin : ""),
-      spec: it.spec || (known ? known.spec : "200g"),
-      price: parseInt(it.price, 10) || (known ? known.price : 0),
-      others: it.others || (known ? known.others : ""),
+      spec: spec, price: price, others: others,
       notes: it.notes || it.flavor || (known ? known.notes : "") ||
              "風味方向依" + process + "與" + roast + "推估，實際風味以門市／官網說明為準。",
       a: known ? known.a : inferAttrs(it.name, roast, process, cat)
@@ -1134,9 +1188,38 @@ function loadMenu(){
   }).catch(function(){ loadMenuJsonp(); });
 }
 
+/* ================= 全站累積使用次數 =================
+   開頁呼叫計數 Apps Script 的 action=inc 加一並顯示小字；
+   與配對、豆單載入完全獨立，失敗就不顯示、不擋任何功能。 */
+var USAGE_COUNTER_URL = "https://script.google.com/macros/s/AKfycbyfQE26dIHZ4GqklUSShmBMRyb4p7BenJgVKz-8-p9s4iijz0zQG6-vwJGjtC1lVgM8/exec";
+function loadUsageCount(){
+  var el = $("usageCount");
+  if(!el || !window.fetch) return;
+  fetchText(USAGE_COUNTER_URL + "?action=inc", 9000).then(function(text){
+    var n = null;
+    try{
+      var d = JSON.parse(text);
+      if(d && typeof d === "object"){
+        var v = (d.count !== undefined) ? d.count
+              : (d.total !== undefined) ? d.total
+              : (d.value !== undefined) ? d.value : d.n;
+        if(v !== undefined && v !== null) n = Number(v);
+      } else if(typeof d === "number") n = d;
+    }catch(e){ /* 非 JSON 就往下用數字解析 */ }
+    if(n === null || !isFinite(n)){
+      var m = String(text || "").match(/\d+/);
+      if(m) n = parseInt(m[0], 10);
+    }
+    if(n === null || !isFinite(n) || n < 0) return;
+    el.textContent = "全站累積使用 " +
+      String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " 次";
+  }).catch(function(){ /* 計數失敗不顯示、不擋配對 */ });
+}
+
 initControls();
 updateResult();
 loadMenu();
+loadUsageCount();
 })();
 </script>
 </body>
