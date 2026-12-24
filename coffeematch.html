@@ -173,17 +173,7 @@
   .btn-sub{background:var(--card);color:var(--coffee);border:2px solid var(--line);border-radius:999px;
     padding:13px 28px;font-size:16px;font-weight:900}
   .btn-sub:hover{border-color:var(--amber)}
-  .copy-msg{text-align:center;margin-top:12px;font-size:14.5px;font-weight:800;color:var(--green);min-height:22px}
 
-  details.allbeans{margin-top:34px;background:rgba(255,253,248,.75);border:1px solid var(--line);border-radius:var(--radius);padding:6px 22px}
-  details.allbeans summary{cursor:pointer;font-weight:900;font-size:16.5px;color:var(--coffee);padding:14px 0;min-height:44px}
-  .all-group{margin:6px 0 18px}
-  .all-group h5{margin:0 0 8px;font-size:15px;font-weight:900;color:var(--ink2);letter-spacing:.06em}
-  .all-group ul{margin:0;padding:0;list-style:none}
-  .all-group li{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px dashed #ead9bf;
-    font-size:15px;line-height:1.6}
-  .all-group li .p{white-space:nowrap;font-weight:800;color:var(--coffee)}
-  .all-note{font-size:13.5px;color:var(--muted);line-height:1.7;margin:0 0 16px}
 
   footer{text-align:center;margin-top:38px;color:var(--muted);font-size:13.5px;line-height:1.9}
   footer a{color:var(--coffee);font-weight:800;text-decoration:none;padding:6px 2px;display:inline-block}
@@ -343,16 +333,9 @@
 
     <div class="actions">
       <a class="btn-main" href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網選豆 →</a>
-      <button type="button" class="btn-sub" id="btnCopy">複製我的推薦結果</button>
       <button type="button" class="btn-sub" id="btnRestart">重設雷達圖</button>
     </div>
-    <p class="copy-msg" id="copyMsg"></p>
 
-    <details class="allbeans">
-      <summary id="allBeansTitle">看逗珈手完整豆單（18 款）</summary>
-      <div id="allBeans"></div>
-      <p class="all-note">價格為現行豆單標價，實際品項與庫存以官網 daokachu.com 為準。官網訂單滿 NT$800 免運。另有烘豆師彩蛋限定豆，數量有限，請以官網／門市公告為準。</p>
-    </details>
   </section>
 
   <!-- ===== 第二區塊預留：濾杯選擇與手沖體驗（尚未開放） ===== -->
@@ -364,7 +347,7 @@
   <footer>
     逗珈手咖啡 · 接單鮮烘，新鮮喝得到<br>
     <a href="https://daokachu.com/" target="_blank" rel="noopener">daokachu.com</a>
-    <span>· 版次 202612241036</span>
+    <span>· 版次 202612241119</span>
   </footer>
 </div>
 
@@ -459,7 +442,6 @@ var resultShown = false;
    雷達圖頂點可拖（觸控／滑鼠／鍵盤），拖動即時重算下方推薦，不翻頁。 */
 var DEFAULTS = {acid:2.5, sweet:3.5, bitter:1.5, body:3, floralFruit:3, nut:2.5};
 var state = { s:Object.assign({}, DEFAULTS), brew:"drip", budget:"any" };
-var lastResultText = "";
 
 var PRESETS = {
   balance:{s:{acid:2.5,sweet:3.5,bitter:1.5,body:3,floralFruit:3,nut:2.5}, brew:"drip"},
@@ -929,21 +911,6 @@ function updateResult(){
   }).join("");
 
   $("brewTip").textContent = brewTip(ans);
-  renderAllBeans();
-  $("copyMsg").textContent = "";
-
-  lastResultText =
-    "【逗珈手咖啡風味配對】\n" +
-    "我的風味輪廓：" + d.persona + "（酸 " + sv.acid.toFixed(1) + "／甜 " + sv.sweet.toFixed(1) + "／苦 " + sv.bitter.toFixed(1) + "／醇厚 " + sv.body.toFixed(1) + "／花果香 " + sv.floralFruit.toFixed(1) + "／堅果巧克力 " + sv.nut.toFixed(1) + "）\n" +
-    "適合的大方向：\n・產區：" + d.origin + "\n・處理法：" + d.process + "\n・烘焙度：" + d.roast + "\n" +
-    "逗珈手豆單推薦：\n" +
-    top.map(function(s,i){
-      var b = s.bean;
-      return (i+1) + ". " + b.name + (b.grade ? " " + b.grade : "") + "（" + b.roast + "・" + b.process + "）" +
-             b.spec + " $" + b.price + "，配對 " + s.score + "%";
-    }).join("\n") +
-    "\n官網選豆：https://daokachu.com/";
-
   resultShown = true;
   var topBean = top[0].bean;
   $("livePickName").textContent = topBean.name + (topBean.grade ? " " + topBean.grade : "") +
@@ -951,21 +918,6 @@ function updateResult(){
   paintBeanRadar(topBean);
 }
 
-function renderAllBeans(){
-  var cats = [];
-  BEANS.forEach(function(b){ if(cats.indexOf(b.cat)<0) cats.push(b.cat); });
-  var title = document.getElementById("allBeansTitle");
-  if(title) title.textContent = "看逗珈手完整豆單（" + BEANS.length + " 款）";
-  $("allBeans").innerHTML = cats.map(function(cat){
-    var items = BEANS.filter(function(b){ return b.cat===cat; });
-    return '<div class="all-group"><h5>' + cat + '</h5><ul>' +
-      items.map(function(b){
-        return '<li><span>' + b.name + (b.grade ? " " + b.grade : "") +
-               ' <span style="color:var(--muted)">· ' + b.process + ' · ' + b.roast + '</span></span>' +
-               '<span class="p">' + b.spec + ' $' + b.price + '</span></li>';
-      }).join("") + '</ul></div>';
-  }).join("");
-}
 
 $("btnRestart").addEventListener("click", function(){
   state.s = Object.assign({}, DEFAULTS);
@@ -977,20 +929,6 @@ $("btnRestart").addEventListener("click", function(){
   document.querySelector('.preset[data-preset="balance"]').classList.add("on");
   updateResult();
   $("controls").scrollIntoView({behavior:"smooth", block:"start"});
-});
-$("btnCopy").addEventListener("click", function(){
-  var msg = $("copyMsg");
-  function done(){ msg.textContent = "已複製！可以貼到 LINE@ 傳給逗珈手，或自己留著選豆。"; }
-  function fail(){ msg.textContent = "複製失敗，請直接截圖結果頁即可。"; }
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(lastResultText).then(done, fail);
-  } else {
-    var ta = document.createElement("textarea");
-    ta.value = lastResultText; ta.style.position = "fixed"; ta.style.opacity = "0";
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy") ? done() : fail(); } catch(e){ fail(); }
-    document.body.removeChild(ta);
-  }
 });
 
 
@@ -1037,7 +975,6 @@ function knownBean(name, cat){
 function applyMenu(beans){
   if(!beans || beans.length < 6) return false;
   BEANS = beans;
-  renderAllBeans();
   updateResult(); /* 豆單晚到就即時重算推薦，不跳動畫面 */
   return true;
 }
