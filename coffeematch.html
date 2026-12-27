@@ -62,7 +62,8 @@
   .step-title b{color:#ffd9a0;font-size:17px;margin-right:3px}
   .chip{background:#fffdf8;border:2px solid var(--line);border-radius:999px;
     padding:8px 16px;font-size:14.5px;font-weight:800;color:var(--muted);min-height:44px;
-    transition:border-color .15s,background .15s,color .15s,box-shadow .15s}
+    transition:border-color .15s,background .15s,color .15s,box-shadow .15s;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .chip:hover{border-color:var(--amber);color:var(--coffee)}
   .chip.on{border-color:#4a2a12;background:linear-gradient(180deg,#8a5628,#5c3618);
     color:#fff8ec;font-weight:900;
@@ -99,14 +100,16 @@
   .radar-tip .tip-line{display:block}
   .radar-tip .tip-line + .tip-line{margin-top:2.5px}
   .steppers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .stepper{background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:7px 10px 8px}
+  .stepper{background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:7px 8px 8px}
   .step-name{display:block;font-size:14.5px;font-weight:900;line-height:1.35}
   .step-sub{font-size:12px;font-weight:700;color:var(--muted);margin-left:5px}
-  .step-ctrl{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:3px}
-  .step-btn{width:34px;height:34px;min-height:34px;flex:none;border-radius:50%;border:2px solid var(--line);
-    background:#fffdf8;color:var(--coffee);font-size:18px;font-weight:900;line-height:1;padding:0}
+  .step-ctrl{display:flex;align-items:center;justify-content:space-between;gap:2px;margin-top:3px}
+  .step-btn{width:38px;height:38px;min-height:38px;flex:none;border-radius:50%;border:2px solid var(--line);
+    background:#fffdf8;color:var(--coffee);font-size:19px;font-weight:900;line-height:1;padding:0;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .step-btn:hover{border-color:var(--amber)}
-  .step-val{font-size:13.5px;font-weight:800;color:var(--coffee2);text-align:center;white-space:nowrap}
+  .step-btn:active{background:#fdf0da;border-color:var(--amber)}
+  .step-val{font-size:13px;font-weight:800;color:var(--coffee2);text-align:center;white-space:nowrap}
   .opt-rows{margin-top:14px;display:grid;gap:12px}
   .opt-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .opt-row .olabel{flex:none}
@@ -126,13 +129,6 @@
     background:#fff3d6;border:1.5px solid rgba(255,255,255,.75);
     border-radius:999px;padding:8px 14px;white-space:nowrap;
     box-shadow:0 3px 8px rgba(90,45,0,.22)}
-
-  /* ---------- 第二區塊預留 ---------- */
-  .block2-reserve{margin-top:40px;border:2px dashed var(--line);border-radius:var(--radius);
-    min-height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:6px;text-align:center;padding:24px 18px;color:var(--muted)}
-  .block2-reserve .b2-tag{font-size:13px;font-weight:800;letter-spacing:.16em;color:var(--coffee2)}
-  .block2-reserve p{margin:0;font-size:15px;line-height:1.7}
 
   /* ---------- result ---------- */
   #result{display:block;margin-top:8px}
@@ -373,16 +369,10 @@
 
   </section>
 
-  <!-- ===== 第二區塊預留：濾杯選擇與手沖體驗（尚未開放） ===== -->
-  <section class="block2-reserve" id="block2" aria-label="第二區塊預留">
-    <span class="b2-tag">第二區塊 · 預留</span>
-    <p>濾杯選擇與手沖體驗，之後接在這裡。</p>
-  </section>
-
   <footer>
     逗珈手咖啡 · 接單鮮烘，新鮮喝得到<br>
     <div class="version-lines">
-      <div><a href="https://daokachu.com/" target="_blank" rel="noopener">daokachu.com</a> <span>· 版次 202612250620</span></div>
+      <div><a href="https://daokachu.com/" target="_blank" rel="noopener">daokachu.com</a> <span>· 版次 202612271146</span></div>
       <div id="quickOrderJsonVersion">快速下單 JSON 版次：讀取中…</div>
     </div>
   </footer>
@@ -500,6 +490,10 @@ var BREW_LABEL = {drip:"手沖黑咖啡", milk:"加奶拿鐵", espresso:"義式�
 var FLAVOR_LABEL = {floral:"花香柑橘", fruit:"果香甜感", nut:"堅果巧克力", ferment:"發酵酒香"};
 
 var $ = function(id){ return document.getElementById(id); };
+function scrollBehavior(){
+  return (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    ? "auto" : "smooth";
+}
 
 /* 六角雷達圖：頂點可拖，步進器一列兩個輔助微調 */
 var DIMS = [
@@ -619,37 +613,60 @@ function buildRadar(){
   });
   svg.addEventListener("pointercancel", function(){ tapStart = null; });
 }
+/* 拖動時 pointermove 一秒可觸發上百次：雷達圖立即跟手重畫，
+   下方推薦（重建卡片 DOM）合併到下一幀只算一次，避免手機卡頓。 */
+var resultRaf = 0;
+function scheduleResult(){
+  if(resultRaf) return;
+  resultRaf = requestAnimationFrame(function(){
+    resultRaf = 0;
+    updateResult();
+  });
+}
 function setDim(key, val){
-  state.s[key] = Math.max(0, Math.min(5, Math.round(val * 10) / 10));
+  var v = Math.max(0, Math.min(5, Math.round(val * 10) / 10));
+  if(v === state.s[key]) return; /* 值沒變就不重算，拖動更跟手 */
+  state.s[key] = v;
   clearPresets();
   paintAllControls();
-  updateResult();
+  scheduleResult();
 }
+var radarEls = null; /* 拖動熱路徑：元素查一次就快取，不每次 querySelector */
 function paintRadar(){
-  var you = $("radarYou"); if(!you) return;
-  you.setAttribute("points", radarPoints(state.s));
+  if(!radarEls){
+    var you = $("radarYou"); if(!you) return;
+    radarEls = {you: you, bean: $("radarBean"), dims: {}};
+    DIMS.forEach(function(d){
+      radarEls.dims[d.key] = {
+        label: $("rl-" + d.key),
+        handle: document.querySelector('.handle[data-key="' + d.key + '"]')
+      };
+    });
+  }
+  radarEls.you.setAttribute("points", radarPoints(state.s));
   DIMS.forEach(function(d){
-    var v = state.s[d.key], pt = dimPoint(d, v);
-    var label = $("rl-" + d.key);
-    if(label) label.textContent = d.label + " " + v.toFixed(1);
-    var h = document.querySelector('.handle[data-key="' + d.key + '"]');
-    if(h){
-      h.setAttribute("transform", "translate(" + pt.x.toFixed(1) + "," + pt.y.toFixed(1) + ")");
-      h.setAttribute("aria-valuenow", v.toFixed(1));
-      h.setAttribute("aria-valuetext", d.label + " " + dimWord(d.key, v) + " " + v.toFixed(1));
+    var v = state.s[d.key], pt = dimPoint(d, v), els = radarEls.dims[d.key];
+    if(els.label) els.label.textContent = d.label + " " + v.toFixed(1);
+    if(els.handle){
+      els.handle.setAttribute("transform", "translate(" + pt.x.toFixed(1) + "," + pt.y.toFixed(1) + ")");
+      els.handle.setAttribute("aria-valuenow", v.toFixed(1));
+      els.handle.setAttribute("aria-valuetext", d.label + " " + dimWord(d.key, v) + " " + v.toFixed(1));
     }
   });
 }
 function paintBeanRadar(bean){
-  var el = $("radarBean"); if(!el || !bean) return;
+  var el = (radarEls && radarEls.bean) || $("radarBean");
+  if(!el || !bean) return;
   el.setAttribute("points", radarPoints({
     acid: bean.a.acid, floralFruit: Math.max(bean.a.floral, bean.a.fruit),
     sweet: bean.a.sweet, nut: bean.a.nut, body: bean.a.body, bitter: bean.a.bitter
   }));
 }
+var stepValEls = null;
 function paintAllControls(){
   paintRadar();
-  document.querySelectorAll(".step-val").forEach(function(el){
+  if(!stepValEls) stepValEls = document.querySelectorAll(".step-val");
+  stepValEls.forEach(function(el){
     var key = el.getAttribute("data-key"), v = state.s[key];
     el.textContent = dimWord(key, v) + " " + v.toFixed(1);
   });
@@ -669,6 +686,7 @@ function clearPresets(){
 function initControls(){
   buildRadar();
   paintAllControls();
+  markChips(".preset", "data-preset", "balance");
   markChips(".brew", "data-brew", state.brew);
   markChips(".budget", "data-budget", state.budget);
   document.querySelectorAll(".step-btn").forEach(function(b){
@@ -704,7 +722,7 @@ function initControls(){
     });
   });
   $("livePick").addEventListener("click", function(){
-    $("result").scrollIntoView({behavior:"smooth", block:"start"});
+    $("result").scrollIntoView({behavior:scrollBehavior(), block:"start"});
   });
 }
 
@@ -976,10 +994,9 @@ $("btnRestart").addEventListener("click", function(){
   paintAllControls();
   markChips(".brew", "data-brew", state.brew);
   markChips(".budget", "data-budget", state.budget);
-  clearPresets();
-  document.querySelector('.preset[data-preset="balance"]').classList.add("on");
+  markChips(".preset", "data-preset", "balance");
   updateResult();
-  $("controls").scrollIntoView({behavior:"smooth", block:"start"});
+  $("controls").scrollIntoView({behavior:scrollBehavior(), block:"start"});
 });
 
 
@@ -1253,10 +1270,21 @@ function loadMenuJsonp(){
 }
 function loadMenu(){
   if(!window.fetch){ loadMenuJsonp(); return; }
+  var started = Date.now();
   fetchText(QUICK_ORDER_URL + "?menu=1", 9000).then(function(text){
     if(applyMenu(parseMenuPayload(text))) return;
     throw new Error("menu parse empty");
-  }).catch(function(){ loadMenuJsonp(); });
+  }).catch(function(){
+    /* Apps Script 偶爾冷啟動失敗：快速失敗就隔 0.8 秒重試一次，
+       還是不行才退 JSONP；已等很久（逾時）就不重試、直接退備援。 */
+    if(Date.now() - started > 4000){ loadMenuJsonp(); return; }
+    setTimeout(function(){
+      fetchText(QUICK_ORDER_URL + "?menu=1", 9000).then(function(text){
+        if(applyMenu(parseMenuPayload(text))) return;
+        throw new Error("menu parse empty");
+      }).catch(function(){ loadMenuJsonp(); });
+    }, 800);
+  });
 }
 
 /* ================= 全站累積使用次數 =================
@@ -1266,7 +1294,10 @@ var USAGE_COUNTER_URL = "https://script.google.com/macros/s/AKfycbyfQE26dIHZ4Gqk
 function loadUsageCount(){
   var el = $("usageCount");
   if(!el || !window.fetch) return;
-  fetchText(USAGE_COUNTER_URL + "?action=inc", 9000).then(function(text){
+  fetchText(USAGE_COUNTER_URL + "?action=inc", 9000).catch(function(){
+    /* inc 失敗不重打（怕重複計數），改唯讀 get 至少顯示總數 */
+    return fetchText(USAGE_COUNTER_URL + "?action=get", 9000);
+  }).then(function(text){
     var n = null;
     try{
       var d = JSON.parse(text);
